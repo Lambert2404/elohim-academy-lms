@@ -16,7 +16,11 @@ import {
   Sparkles,
   ChevronRight,
   ExternalLink,
-  Download
+  Download,
+  Bookmark,
+  StickyNote,
+  Save,
+  Trash2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -55,7 +59,53 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
   const [checkpointPoints, setCheckpointPoints] = useState(0);
 
   // Tabs
-  const [sideTab, setSideTab] = useState<'chapters' | 'transcript' | 'checkpoints'>('chapters');
+  const [sideTab, setSideTab] = useState<'chapters' | 'transcript' | 'checkpoints' | 'notes'>('chapters');
+
+  // Student Notes & Bookmarks State
+  const [studentNotes, setStudentNotes] = useState<string>(() => {
+    return localStorage.getItem(`elohim_notes_${lesson.id}`) || '';
+  });
+  const [notesSavedAlert, setNotesSavedAlert] = useState(false);
+  const [bookmarks, setBookmarks] = useState<number[]>(() => {
+    try {
+      const raw = localStorage.getItem(`elohim_bookmarks_${lesson.id}`);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Reload notes when lesson changes
+  useEffect(() => {
+    setStudentNotes(localStorage.getItem(`elohim_notes_${lesson.id}`) || '');
+    try {
+      const raw = localStorage.getItem(`elohim_bookmarks_${lesson.id}`);
+      setBookmarks(raw ? JSON.parse(raw) : []);
+    } catch {
+      setBookmarks([]);
+    }
+  }, [lesson.id]);
+
+  const handleSaveNotes = () => {
+    localStorage.setItem(`elohim_notes_${lesson.id}`, studentNotes);
+    setNotesSavedAlert(true);
+    setTimeout(() => setNotesSavedAlert(false), 2000);
+  };
+
+  const handleAddBookmark = () => {
+    const currentSec = Math.floor(currentTime);
+    if (!bookmarks.includes(currentSec)) {
+      const updated = [...bookmarks, currentSec].sort((a, b) => a - b);
+      setBookmarks(updated);
+      localStorage.setItem(`elohim_bookmarks_${lesson.id}`, JSON.stringify(updated));
+    }
+  };
+
+  const handleRemoveBookmark = (sec: number) => {
+    const updated = bookmarks.filter(b => b !== sec);
+    setBookmarks(updated);
+    localStorage.setItem(`elohim_bookmarks_${lesson.id}`, JSON.stringify(updated));
+  };
 
   // Resume saved position on initial mount
   useEffect(() => {
@@ -456,30 +506,39 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
         <div className="flex border-b border-slate-800 bg-slate-950/40 text-xs">
           <button
             onClick={() => setSideTab('chapters')}
-            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1 ${
               sideTab === 'chapters' ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400'
             }`}
           >
             <List className="w-3.5 h-3.5" />
-            Chapters
+            <span>Plan</span>
           </button>
           <button
             onClick={() => setSideTab('checkpoints')}
-            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1 ${
               sideTab === 'checkpoints' ? 'border-amber-400 text-amber-300' : 'border-transparent text-slate-400'
             }`}
           >
             <Award className="w-3.5 h-3.5" />
-            Checkpoints ({finishedCheckpoints.size}/{lesson.checkpoints.length})
+            <span>Checks ({finishedCheckpoints.size}/{lesson.checkpoints.length})</span>
           </button>
           <button
             onClick={() => setSideTab('transcript')}
-            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1 ${
               sideTab === 'transcript' ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            Transcript
+            <span>Script</span>
+          </button>
+          <button
+            onClick={() => setSideTab('notes')}
+            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1 ${
+              sideTab === 'notes' ? 'border-indigo-400 text-indigo-300' : 'border-transparent text-slate-400'
+            }`}
+          >
+            <StickyNote className="w-3.5 h-3.5" />
+            <span>Notes</span>
           </button>
         </div>
 
@@ -568,6 +627,80 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
               ) : (
                 <p className="text-slate-500 italic">No transcript available for this lecture.</p>
               )}
+            </div>
+          )}
+
+          {sideTab === 'notes' && (
+            <div className="space-y-4">
+              {/* Add Bookmark Action */}
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/60 border border-slate-800">
+                <span className="text-[11px] text-slate-300 flex items-center gap-1.5">
+                  <Bookmark className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>Pin current timestamp: <strong className="font-mono text-cyan-400">{formatSeconds(currentTime)}</strong></span>
+                </span>
+                <button
+                  onClick={handleAddBookmark}
+                  className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-[11px] rounded-lg transition"
+                >
+                  + Add Pin
+                </button>
+              </div>
+
+              {/* Bookmarks List */}
+              {bookmarks.length > 0 && (
+                <div className="space-y-1.5">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Bookmarked Positions</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {bookmarks.map((sec) => (
+                      <div
+                        key={sec}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs"
+                      >
+                        <button
+                          onClick={() => {
+                            if (videoRef.current && !isDriveVideo) {
+                              videoRef.current.currentTime = sec;
+                            }
+                          }}
+                          className="font-mono text-cyan-300 hover:underline"
+                        >
+                          {formatSeconds(sec)}
+                        </button>
+                        <button
+                          onClick={() => handleRemoveBookmark(sec)}
+                          className="text-slate-500 hover:text-rose-400 transition ml-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Student Personal Notes Editor */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">My Personal Lesson Notes</span>
+                  {notesSavedAlert && (
+                    <span className="text-[10px] text-emerald-400 font-bold animate-in fade-in">✓ Notes saved</span>
+                  )}
+                </div>
+                <textarea
+                  value={studentNotes}
+                  onChange={(e) => setStudentNotes(e.target.value)}
+                  placeholder="Record insights, commands, questions, or key takeaways for this lecture..."
+                  rows={8}
+                  className="w-full p-3 bg-slate-950/80 border border-slate-800 rounded-xl text-slate-200 text-xs focus:outline-hidden focus:border-indigo-500 transition leading-relaxed resize-none"
+                />
+                <button
+                  onClick={handleSaveNotes}
+                  className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-md shadow-indigo-500/20"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Personal Notes</span>
+                </button>
+              </div>
             </div>
           )}
         </div>

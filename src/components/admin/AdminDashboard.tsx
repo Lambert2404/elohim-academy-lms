@@ -23,10 +23,14 @@ import {
   X,
   Upload,
   Save,
-  Play
+  Play,
+  Mail,
+  Download,
+  GraduationCap,
+  Send
 } from 'lucide-react';
 import type { UserProfile } from '../../types/auth';
-import type { BrandConfig } from '../../types/brand';
+import type { BrandConfig, IssuedCertificate } from '../../types/brand';
 import type {
   Course,
   DriveImportedItem,
@@ -44,6 +48,7 @@ import { courseService } from '../../services/courseService';
 import { googleDriveService } from '../../services/googleDriveService';
 import { paymentService, TANZANIA_PAYMENT_CHANNELS } from '../../services/paymentService';
 import { whatsappService, OFFICIAL_WHATSAPP_PHONE, OFFICIAL_WHATSAPP_LINK } from '../../services/whatsappService';
+import { emailService, type EmailLogRecord } from '../../services/emailService';
 import { CourseBuilderModal } from './CourseBuilderModal';
 
 interface AdminDashboardProps {
@@ -53,13 +58,18 @@ interface AdminDashboardProps {
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onOpenCourse }) => {
   const [activeTab, setActiveTab] = useState<
-    'courses' | 'payments' | 'access' | 'whatsapp' | 'drive' | 'analytics' | 'students' | 'certificates' | 'brand'
+    'courses' | 'payments' | 'access' | 'whatsapp' | 'emails' | 'instructors' | 'drive' | 'analytics' | 'students' | 'certificates' | 'brand'
   >('courses');
   const [courses, setCourses] = useState<Course[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [brandConfig, setBrandConfig] = useState<BrandConfig>(getBrandConfig());
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+
+  // Email Desk State (Section 16)
+  const [emailLogs, setEmailLogs] = useState<EmailLogRecord[]>(emailService.getLogs());
+  const [testEmailRecipient, setTestEmailRecipient] = useState('');
+  const [emailFeedback, setEmailFeedback] = useState<string | null>(null);
 
   // Payments & Access State
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -393,6 +403,96 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
 
   const allCerts = certificateService.getAllCertificates();
 
+  // CSV Export Helper (Section 13)
+  const exportDataToCsv = (filename: string, headers: string[], rows: (string | number)[][]) => {
+    const csvContent = [headers.join(','), ...rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `${filename}_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Test Email Triggers (Section 16)
+  const handleSendTestProgressReport = async () => {
+    if (!testEmailRecipient.trim()) {
+      setEmailFeedback('Please enter a valid recipient email address.');
+      return;
+    }
+    const dummyProfile: UserProfile = {
+      id: 'test-usr-' + Date.now().toString(36),
+      studentId: 'EA-STU-9900',
+      fullName: testEmailRecipient.split('@')[0],
+      email: testEmailRecipient.trim(),
+      role: 'student',
+      enrolledAt: new Date().toISOString(),
+      lastLoginAt: new Date().toISOString(),
+      isEmailVerified: true
+    };
+    const res = await emailService.sendWeeklyProgressReport({
+      student: dummyProfile,
+      courseTitle: 'Networking Basics – From Zero to Practical Networking',
+      progressPercentage: 68,
+      completedModulesCount: 11,
+      completedLessonsCount: 44,
+      completedLabsCount: 8,
+      totalStudyHours: 15,
+      recommendedNextActivity: 'Module 12: Router Configuration & Default Gateways',
+      courseUrl: 'https://lambert2404.github.io/elohim-academy-lms/'
+    });
+    setEmailLogs(emailService.getLogs());
+    setEmailFeedback(res.message);
+    setTimeout(() => setEmailFeedback(null), 5000);
+  };
+
+  const handleSendTestCertificate = async () => {
+    if (!testEmailRecipient.trim()) {
+      setEmailFeedback('Please enter a valid recipient email address.');
+      return;
+    }
+    const dummyProfile: UserProfile = {
+      id: 'test-usr-' + Date.now().toString(36),
+      studentId: 'EA-STU-9900',
+      fullName: testEmailRecipient.split('@')[0],
+      email: testEmailRecipient.trim(),
+      role: 'student',
+      enrolledAt: new Date().toISOString(),
+      lastLoginAt: new Date().toISOString(),
+      isEmailVerified: true
+    };
+    const certId = 'EA-NET-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+    const certRecord: IssuedCertificate = {
+      certificateId: certId,
+      studentId: dummyProfile.studentId,
+      studentName: dummyProfile.fullName,
+      courseTitle: 'Networking Basics – From Zero to Practical Networking',
+      completionDate: new Date().toISOString().slice(0, 10),
+      score: 94,
+      status: 'valid',
+      verificationUrl: `https://lambert2404.github.io/elohim-academy-lms/?verify=${certId}`,
+      founderName: 'Dr. S. K. Elohim',
+      founderDesignation: 'Founder, Elohim Academy'
+    };
+    const res = await emailService.sendCertificateDeliveryEmail({
+      student: dummyProfile,
+      certificate: certRecord,
+      verificationUrl: `https://lambert2404.github.io/elohim-academy-lms/?verify=${certId}`
+    });
+    setEmailLogs(emailService.getLogs());
+    setEmailFeedback(res.message);
+    setTimeout(() => setEmailFeedback(null), 5000);
+  };
+
+  const handleRetryEmail = async (logId: string) => {
+    await emailService.retryEmail(logId);
+    setEmailLogs(emailService.getLogs());
+    setEmailFeedback('Email requeued for delivery.');
+    setTimeout(() => setEmailFeedback(null), 3000);
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-8 animate-in fade-in font-sans">
       {/* Header Banner */}
@@ -447,6 +547,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
           { id: 'courses', label: `Courses (${courses.length})`, icon: BookOpen },
           { id: 'payments', label: `Payments & Revenue`, icon: CreditCard },
           { id: 'access', label: `Manual Access (${accessGrants.length})`, icon: UserCheck },
+          { id: 'emails', label: `Email Desk & Reports`, icon: Mail },
+          { id: 'instructors', label: `Faculty & Staff`, icon: GraduationCap },
           { id: 'whatsapp', label: `WhatsApp Desk`, icon: MessageSquare },
           { id: 'drive', label: `Drive Importer`, icon: FolderDown },
           { id: 'analytics', label: `Analytics`, icon: BarChart3 },
@@ -940,6 +1042,213 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
         </div>
       )}
 
+      {/* TAB: EMAIL DESK & AUTOMATED REPORTS (SECTION 16) */}
+      {activeTab === 'emails' && (
+        <div className="space-y-6">
+          {/* Email Infrastructure Banner */}
+          <div className="p-6 rounded-3xl bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 border border-blue-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-2xl">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-blue-600 flex items-center justify-center text-white font-black shadow-lg shadow-blue-500/30">
+                <Mail className="w-7 h-7" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-blue-400">Institutional Email Engine</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                    Resend / SendGrid / SMTP
+                  </span>
+                </div>
+                <h2 className="text-xl font-bold text-white mt-1">Automated Progress Reports & Certificate Delivery</h2>
+                <p className="text-xs text-slate-300 mt-1 max-w-xl">
+                  Dispatches weekly progress summaries to students, confirms mobile money enrollments, and automatically emails official PDF certificates upon course completion.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+              <span className="text-xs px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-300 font-mono">
+                Sender: admissions@elohim.academy
+              </span>
+            </div>
+          </div>
+
+          {/* Test Dispatcher Console */}
+          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Send className="w-4 h-4 text-cyan-400" />
+                  <span>On-Demand Test Email Dispatcher</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Verify template rendering and delivery queue without waiting for weekly cron cycles.
+                </p>
+              </div>
+              {emailFeedback && (
+                <span className="text-xs font-semibold px-3 py-1 rounded-lg bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 animate-in fade-in">
+                  {emailFeedback}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              <input
+                type="email"
+                value={testEmailRecipient}
+                onChange={(e) => setTestEmailRecipient(e.target.value)}
+                placeholder="Enter test recipient email (e.g. student@example.com)..."
+                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-hidden focus:border-cyan-500"
+              />
+              <button
+                onClick={handleSendTestProgressReport}
+                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Send Progress Digest</span>
+              </button>
+              <button
+                onClick={handleSendTestCertificate}
+                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
+              >
+                <Award className="w-3.5 h-3.5" />
+                <span>Send Test Certificate</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Delivery Logs Table */}
+          <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl space-y-3 p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-white">Outbound Email Delivery Logs ({emailLogs.length})</h3>
+                <p className="text-xs text-slate-400">Audit trail of all system-generated messages, recipient addresses, and provider dispatch receipts.</p>
+              </div>
+              <button
+                onClick={() => setEmailLogs(emailService.getLogs())}
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition text-xs flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Refresh Logs</span>
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-300">
+                <thead className="bg-slate-950/80 text-slate-400 border-b border-slate-800 text-[11px] uppercase tracking-wider">
+                  <tr>
+                    <th className="p-3">Timestamp</th>
+                    <th className="p-3">Recipient</th>
+                    <th className="p-3">Template / Type</th>
+                    <th className="p-3">Subject</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  {emailLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-8 text-center text-slate-500">
+                        No outbound emails dispatched yet. Trigger a test above to inspect delivery logging.
+                      </td>
+                    </tr>
+                  ) : (
+                    emailLogs.map((log) => (
+                      <tr key={log.id} className="hover:bg-slate-800/40 transition">
+                        <td className="p-3 font-mono text-[11px] text-slate-400 whitespace-nowrap">
+                          {new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                          <span className="block text-[10px] text-slate-600">{new Date(log.createdAt).toLocaleDateString()}</span>
+                        </td>
+                        <td className="p-3">
+                          <div className="font-semibold text-white">{log.recipientName}</div>
+                          <div className="text-[11px] font-mono text-cyan-400">{log.recipientEmail}</div>
+                        </td>
+                        <td className="p-3">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                            {log.templateId}
+                          </span>
+                        </td>
+                        <td className="p-3 max-w-xs truncate text-slate-300">
+                          {log.subject}
+                        </td>
+                        <td className="p-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            log.status === 'sent' || log.status === 'delivered'
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              : log.status === 'queued'
+                              ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                              : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                          }`}>
+                            {log.status}
+                          </span>
+                        </td>
+                        <td className="p-3 text-right">
+                          <button
+                            onClick={() => handleRetryEmail(log.id)}
+                            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition"
+                          >
+                            Resend
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: FACULTY & INSTRUCTORS (SECTION 12) */}
+      {activeTab === 'instructors' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-white">Faculty & Course Instructors</h2>
+              <p className="text-xs text-slate-400">
+                Manage academic staff, assign course teaching responsibilities, and oversee student grading permissions.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-base">
+                  DE
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Dr. S. K. Elohim</h3>
+                  <p className="text-xs text-slate-400">Lead Academic Director & Network Architect</p>
+                  <span className="text-[10px] font-mono text-cyan-400">admin@elohim.academy</span>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-slate-800 text-xs text-slate-300 space-y-1">
+                <div><strong>Assigned Courses:</strong> Networking Basics, Cyber Defense</div>
+                <div><strong>Permissions:</strong> Full Institutional Administration & Assessment Certification</div>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-cyan-600/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold text-base">
+                  DM
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Prof. David K. Mensah</h3>
+                  <p className="text-xs text-slate-400">Lead Instructor, CCNA & Cisco Academy Specialist</p>
+                  <span className="text-[10px] font-mono text-cyan-400">instructor@elohim.academy</span>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-slate-800 text-xs text-slate-300 space-y-1">
+                <div><strong>Assigned Courses:</strong> Networking Basics – From Zero to Practical Networking</div>
+                <div><strong>Permissions:</strong> Curriculum Authoring, Lab Configuration, Cohort Performance Review</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* TAB 4: WHATSAPP DESK & AUTOMATION */}
       {activeTab === 'whatsapp' && (
         <div className="space-y-6">
@@ -1301,6 +1610,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
               <span className="text-[11px] text-amber-500 mt-1 block">
                 Verified on Public Registry
               </span>
+            </div>
+          </div>
+
+          {/* Institutional Data Exports (Section 13) */}
+          <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
+            <div>
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <Download className="w-4 h-4 text-emerald-400" />
+                <span>Institutional Ledger & Cohort CSV Exports</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-1">
+                Download verified tabular records for external academic auditing, accounting, and compliance reporting.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={() => {
+                  const headers = ['StudentID', 'FullName', 'Email', 'Role', 'EnrolledAt', 'Verified'];
+                  const rows = users.map(u => [u.studentId, u.fullName, u.email, u.role, u.enrolledAt, u.isEmailVerified ? 'YES' : 'NO']);
+                  exportDataToCsv('elohim_student_cohort', headers, rows);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-2 border border-slate-700 transition"
+              >
+                <Download className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Export Students (.CSV)</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  const headers = ['PaymentRef', 'EnrollmentRef', 'StudentName', 'Email', 'Course', 'AmountTZS', 'Status', 'Date'];
+                  const rows = payments.map(p => [p.paymentReference, p.enrollmentReference, p.studentName, p.studentEmail, p.courseTitle, p.amountTzs, p.status, p.createdAt]);
+                  exportDataToCsv('elohim_financial_ledger', headers, rows);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-2 border border-slate-700 transition"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Export Revenue Ledger (.CSV)</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  const headers = ['CertificateID', 'StudentName', 'CourseTitle', 'Score', 'IssueDate', 'Status'];
+                  const rows = allCerts.map(c => [c.certificateId, c.studentName, c.courseTitle, c.score, c.completionDate, c.status]);
+                  exportDataToCsv('elohim_certificate_registry', headers, rows);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-2 border border-slate-700 transition"
+              >
+                <Download className="w-3.5 h-3.5 text-amber-400" />
+                <span>Export Credentials (.CSV)</span>
+              </button>
             </div>
           </div>
         </div>
