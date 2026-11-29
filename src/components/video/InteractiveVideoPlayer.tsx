@@ -1,0 +1,577 @@
+import React, { useState, useRef, useEffect } from 'react';
+import type { VideoLesson, VideoCheckpoint } from '../../types/video';
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  Maximize,
+  Minimize,
+  CheckCircle2,
+  HelpCircle,
+  Award,
+  FileText,
+  List,
+  Sparkles,
+  ChevronRight,
+  ExternalLink,
+  Download
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+
+interface InteractiveVideoPlayerProps {
+  lesson: VideoLesson;
+  savedPosition?: number;
+  completedCheckpoints?: string[];
+  onSavePosition: (positionSeconds: number, completedCheckpoints: string[]) => void;
+  onCompleteVideo: (score: number) => void;
+}
+
+export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
+  lesson,
+  savedPosition = 0,
+  completedCheckpoints = [],
+  onSavePosition,
+  onCompleteVideo
+}) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const isDriveVideo = lesson.videoUrl.includes('drive.google.com');
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(savedPosition);
+  const [duration, setDuration] = useState(lesson.durationSeconds);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Checkpoints State
+  const [activeCheckpoint, setActiveCheckpoint] = useState<VideoCheckpoint | null>(null);
+  const [finishedCheckpoints, setFinishedCheckpoints] = useState<Set<string>>(new Set(completedCheckpoints));
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [checkpointSubmitted, setCheckpointSubmitted] = useState(false);
+  const [checkpointPoints, setCheckpointPoints] = useState(0);
+
+  // Tabs
+  const [sideTab, setSideTab] = useState<'chapters' | 'transcript' | 'checkpoints'>('chapters');
+
+  // Resume saved position on initial mount
+  useEffect(() => {
+    if (videoRef.current && savedPosition > 0 && !isDriveVideo) {
+      videoRef.current.currentTime = savedPosition;
+    }
+  }, [savedPosition, isDriveVideo]);
+
+  // Periodic position autosave
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (videoRef.current && isPlaying && !isDriveVideo) {
+        onSavePosition(
+          Math.floor(videoRef.current.currentTime),
+          Array.from(finishedCheckpoints)
+        );
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [isPlaying, finishedCheckpoints, onSavePosition, isDriveVideo]);
+
+  // Fullscreen change listener
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const togglePlay = () => {
+    if (!videoRef.current || isDriveVideo) return;
+    if (isPlaying) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (!videoRef.current || isDriveVideo) return;
+    const time = videoRef.current.currentTime;
+    setCurrentTime(time);
+
+    // Scan for checkpoints within 1 second threshold
+    const upcomingCheckpoint = lesson.checkpoints.find(cp => {
+      return (
+        !finishedCheckpoints.has(cp.id) &&
+        Math.abs(cp.timestampSeconds - time) < 0.75
+      );
+    });
+
+    if (upcomingCheckpoint && !activeCheckpoint) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+      setActiveCheckpoint(upcomingCheckpoint);
+      setSelectedOption(null);
+      setCheckpointSubmitted(false);
+    }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const targetTime = parseFloat(e.target.value);
+    setCurrentTime(targetTime);
+    if (videoRef.current && !isDriveVideo) {
+      videoRef.current.currentTime = targetTime;
+    }
+  };
+
+  const handleSpeedChange = (speed: number) => {
+    setPlaybackSpeed(speed);
+    if (videoRef.current && !isDriveVideo) {
+      videoRef.current.playbackRate = speed;
+    }
+  };
+
+  const toggleFullscreen = () => {
+    if (!containerRef.current) return;
+    if (!document.fullscreenElement) {
+      containerRef.current.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  const handleCheckpointSubmit = () => {
+    if (!activeCheckpoint || selectedOption === null) return;
+    setCheckpointSubmitted(true);
+
+    const isCorrect = selectedOption === activeCheckpoint.correctAnswer;
+    if (isCorrect) {
+      const newPoints = checkpointPoints + activeCheckpoint.points;
+      setCheckpointPoints(newPoints);
+      confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
+    }
+
+    const updatedFinished = new Set(finishedCheckpoints).add(activeCheckpoint.id);
+    setFinishedCheckpoints(updatedFinished);
+
+    onSavePosition(
+      Math.floor(currentTime),
+      Array.from(updatedFinished)
+    );
+
+    if (updatedFinished.size === lesson.checkpoints.length) {
+      onCompleteVideo(checkpointPoints + (isCorrect ? activeCheckpoint.points : 0));
+    }
+  };
+
+  const handleResumeAfterCheckpoint = () => {
+    setActiveCheckpoint(null);
+    setSelectedOption(null);
+    setCheckpointSubmitted(false);
+    if (videoRef.current && !isDriveVideo) {
+      videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+    }
+  };
+
+  const formatSeconds = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  // Drive link helpers
+  const driveFileId = lesson.videoUrl.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1];
+  const driveViewUrl = driveFileId ? `https://drive.google.com/file/d/${driveFileId}/view` : lesson.videoUrl;
+  const driveDownloadUrl = driveFileId ? `https://drive.google.com/uc?export=download&id=${driveFileId}` : lesson.videoUrl;
+
+  return (
+    <div ref={containerRef} className="flex-1 flex flex-col lg:flex-row bg-slate-950 text-slate-100 overflow-hidden font-sans rounded-2xl border border-slate-800 shadow-xl">
+      {/* Video Screen & Controls Pane */}
+      <div className="flex-1 flex flex-col bg-black relative justify-center">
+        {/* Video / Embed Display Area */}
+        <div className="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden">
+          {isDriveVideo ? (
+            <iframe
+              src={lesson.videoUrl}
+              className="w-full h-full border-0"
+              allow="autoplay; fullscreen"
+              title={lesson.title}
+            />
+          ) : (
+            <video
+              ref={videoRef}
+              src={lesson.videoUrl}
+              poster={lesson.thumbnailUrl}
+              onTimeUpdate={handleTimeUpdate}
+              onLoadedMetadata={() => {
+                if (videoRef.current) setDuration(videoRef.current.duration || lesson.durationSeconds);
+              }}
+              onEnded={() => {
+                setIsPlaying(false);
+                onCompleteVideo(checkpointPoints);
+              }}
+              onClick={togglePlay}
+              className="w-full h-full object-contain cursor-pointer"
+            />
+          )}
+
+          {/* Interactive Checkpoint Modal Overlay */}
+          {activeCheckpoint && (
+            <div className="absolute inset-0 z-30 bg-black/85 backdrop-blur-md flex items-center justify-center p-6 animate-fadeIn">
+              <div className="bg-slate-900 border border-cyan-500/60 rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <div className="flex items-center gap-2 text-cyan-400 font-bold text-xs uppercase tracking-wider">
+                    <HelpCircle className="w-4 h-4" />
+                    <span>Interactive Checkpoint ({formatSeconds(activeCheckpoint.timestampSeconds)})</span>
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
+                    +{activeCheckpoint.points} pts
+                  </span>
+                </div>
+
+                <h3 className="text-sm font-semibold text-white leading-snug">
+                  {activeCheckpoint.question}
+                </h3>
+
+                <div className="space-y-2">
+                  {activeCheckpoint.options.map((opt, idx) => {
+                    let optStyle = 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-800';
+
+                    if (checkpointSubmitted) {
+                      if (idx === activeCheckpoint.correctAnswer) {
+                        optStyle = 'bg-emerald-950 border-emerald-500 text-emerald-200 font-semibold';
+                      } else if (idx === selectedOption) {
+                        optStyle = 'bg-rose-950 border-rose-500 text-rose-200';
+                      } else {
+                        optStyle = 'bg-slate-900 border-slate-800 text-slate-500 opacity-60';
+                      }
+                    } else if (selectedOption === idx) {
+                      optStyle = 'bg-cyan-950 border-cyan-500 text-cyan-200 font-semibold';
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        disabled={checkpointSubmitted}
+                        onClick={() => setSelectedOption(idx)}
+                        className={`w-full p-2.5 rounded-xl border text-left text-xs transition ${optStyle}`}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {checkpointSubmitted && (
+                  <div className={`p-3 rounded-xl text-xs leading-relaxed ${
+                    selectedOption === activeCheckpoint.correctAnswer
+                      ? 'bg-emerald-950/70 border border-emerald-800 text-emerald-200'
+                      : 'bg-rose-950/70 border border-rose-800 text-rose-200'
+                  }`}>
+                    <span className="font-bold">
+                      {selectedOption === activeCheckpoint.correctAnswer ? 'Correct! ' : 'Incorrect. '}
+                    </span>
+                    {activeCheckpoint.explanation}
+                  </div>
+                )}
+
+                <div className="pt-2 flex justify-end">
+                  {!checkpointSubmitted ? (
+                    <button
+                      disabled={selectedOption === null}
+                      onClick={handleCheckpointSubmit}
+                      className="px-5 py-2 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white font-semibold rounded-xl text-xs transition shadow-md"
+                    >
+                      Submit Answer
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleResumeAfterCheckpoint}
+                      className="flex items-center gap-1.5 px-5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded-xl text-xs transition shadow-md"
+                    >
+                      <span>Continue Lecture</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Video Player Control Bar */}
+        <div className="bg-slate-900/95 border-t border-slate-800 px-4 py-2.5 flex flex-col gap-2 select-none z-10">
+          {!isDriveVideo ? (
+            <>
+              {/* Progress Timeline with Checkpoint Dots */}
+              <div className="relative flex items-center group">
+                <input
+                  type="range"
+                  min="0"
+                  max={duration || 100}
+                  value={currentTime}
+                  onChange={handleSeek}
+                  aria-label="Video Seek Timeline"
+                  className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400 focus:outline-hidden"
+                />
+
+                {/* Checkpoint Markers on Timeline */}
+                {duration > 0 && lesson.checkpoints.map(cp => {
+                  const leftPercent = (cp.timestampSeconds / duration) * 100;
+                  const isFinished = finishedCheckpoints.has(cp.id);
+                  return (
+                    <div
+                      key={cp.id}
+                      style={{ left: `${leftPercent}%` }}
+                      title={`Checkpoint: ${cp.title} (${formatSeconds(cp.timestampSeconds)})`}
+                      className={`absolute w-3 h-3 -top-0.5 -translate-x-1/2 rounded-full border border-slate-900 pointer-events-none transition ${
+                        isFinished ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+
+              {/* Lower Controls Row */}
+              <div className="flex items-center justify-between text-xs text-slate-300">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={togglePlay}
+                    className="p-1.5 rounded-lg hover:bg-slate-800 text-cyan-400 hover:text-cyan-300 transition"
+                  >
+                    {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      if (videoRef.current) videoRef.current.currentTime = Math.max(0, currentTime - 10);
+                    }}
+                    title="Rewind 10s"
+                    className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </button>
+
+                  <div className="font-mono text-slate-400 text-xs">
+                    <span className="text-white">{formatSeconds(currentTime)}</span> / {formatSeconds(duration)}
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setIsMuted(!isMuted);
+                      if (videoRef.current) videoRef.current.muted = !isMuted;
+                    }}
+                    className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+                  >
+                    {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded text-[11px] font-mono">
+                    {[0.75, 1, 1.25, 1.5, 2].map(speed => (
+                      <button
+                        key={speed}
+                        onClick={() => handleSpeedChange(speed)}
+                        className={`px-1 py-0.5 rounded transition ${
+                          playbackSpeed === speed ? 'text-cyan-400 font-bold bg-slate-900' : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {speed}x
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={toggleFullscreen}
+                    className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+                  >
+                    {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            /* Google Drive Direct Actions Toolbar */
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-300 font-semibold border border-blue-400/30 text-[11px]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Google Drive Cloud Stream
+                </span>
+                <span className="text-slate-400 font-mono text-[11px]">
+                  Duration: {formatSeconds(lesson.durationSeconds)}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <a
+                  href={driveViewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Open in Google Drive
+                </a>
+                <a
+                  href={driveDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition inline-flex items-center gap-1.5 shadow-xs"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download Lecture (.mp4)
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Right Sidebar: Chapters, Checkpoints, Transcript */}
+      <div className="w-full lg:w-96 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col h-auto lg:h-[600px] select-none">
+        {/* Lesson Title Header */}
+        <div className="p-4 border-b border-slate-800">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold text-[10px] uppercase tracking-wider">
+              Module {lesson.moduleId}
+            </span>
+            <span className="text-[10px] text-slate-400 font-mono">
+              {lesson.language}
+            </span>
+          </div>
+          <h2 className="text-sm font-bold text-white leading-snug">
+            {lesson.title}
+          </h2>
+          <div className="text-[11px] text-slate-400 mt-1 line-clamp-1">
+            Source: <span className="text-slate-300 font-medium">{lesson.sourceAttribution}</span>
+          </div>
+        </div>
+
+        {/* Sidebar Tabs */}
+        <div className="flex border-b border-slate-800 bg-slate-950/40 text-xs">
+          <button
+            onClick={() => setSideTab('chapters')}
+            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1.5 ${
+              sideTab === 'chapters' ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400'
+            }`}
+          >
+            <List className="w-3.5 h-3.5" />
+            Chapters
+          </button>
+          <button
+            onClick={() => setSideTab('checkpoints')}
+            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1.5 ${
+              sideTab === 'checkpoints' ? 'border-amber-400 text-amber-300' : 'border-transparent text-slate-400'
+            }`}
+          >
+            <Award className="w-3.5 h-3.5" />
+            Checkpoints ({finishedCheckpoints.size}/{lesson.checkpoints.length})
+          </button>
+          <button
+            onClick={() => setSideTab('transcript')}
+            className={`flex-1 py-2 text-center font-medium border-b-2 transition flex items-center justify-center gap-1.5 ${
+              sideTab === 'transcript' ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400'
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            Transcript
+          </button>
+        </div>
+
+        {/* Tab Content */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+          {sideTab === 'chapters' && (
+            <div className="space-y-1.5">
+              {lesson.chapters.map((chap, i) => (
+                <div
+                  key={i}
+                  className="w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/60 text-left transition"
+                >
+                  <span className="font-medium text-slate-200">{chap.title}</span>
+                  <span className="font-mono text-[10px] text-cyan-400">
+                    {formatSeconds(chap.timestampSeconds)}
+                  </span>
+                </div>
+              ))}
+
+              <div className="mt-4 p-3 rounded-xl bg-blue-950/30 border border-blue-800/40 text-[11px] text-blue-200 space-y-1">
+                <span className="font-semibold block text-blue-300">Learning Objectives:</span>
+                <ul className="list-disc pl-4 space-y-0.5 text-slate-300">
+                  {lesson.learningObjectives.map((obj, idx) => (
+                    <li key={idx}>{obj}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {sideTab === 'checkpoints' && (
+            <div className="space-y-2">
+              {lesson.checkpoints.map((cp, idx) => {
+                const isFinished = finishedCheckpoints.has(cp.id);
+                return (
+                  <div
+                    key={cp.id}
+                    className={`p-3 rounded-xl border transition ${
+                      isFinished
+                        ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+                        : 'bg-slate-800/40 border-slate-700/60 text-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-bold text-[11px] text-slate-300">
+                        Checkpoint {idx + 1}: {cp.title}
+                      </span>
+                      <span className="font-mono text-[10px] text-cyan-400">
+                        {formatSeconds(cp.timestampSeconds)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 leading-relaxed mb-2">
+                      {cp.question}
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] text-slate-500">+{cp.points} pts</span>
+                      {isFinished ? (
+                        <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3" /> Completed
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setActiveCheckpoint(cp);
+                            setSelectedOption(null);
+                            setCheckpointSubmitted(false);
+                          }}
+                          className="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 font-semibold text-[11px] transition border border-amber-500/40"
+                        >
+                          Answer Question
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {sideTab === 'transcript' && (
+            <div className="text-slate-300 leading-relaxed text-xs whitespace-pre-wrap font-sans space-y-2">
+              {lesson.transcript ? (
+                <p className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                  {lesson.transcript}
+                </p>
+              ) : (
+                <p className="text-slate-500 italic">No transcript available for this lecture.</p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

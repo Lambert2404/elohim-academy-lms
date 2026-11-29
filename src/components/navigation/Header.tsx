@@ -1,0 +1,178 @@
+import React, { useState, useEffect } from 'react';
+import type { NavView } from './Sidebar';
+import { Network, Menu, Sun, Moon, LogIn, Compass } from 'lucide-react';
+import type { UserProfile } from '../../types/auth';
+
+interface HeaderProps {
+  currentView: NavView;
+  currentTitle: string;
+  studentName: string;
+  overallPercentage: number;
+  currentUser: UserProfile | null;
+  activeCourseTitle?: string;
+  onOpenAuth: () => void;
+  onOpenProfile: () => void;
+  onOpenSimulator: () => void;
+  onOpenCatalog?: () => void;
+  onToggleSidebar?: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  currentView,
+  currentTitle,
+  overallPercentage,
+  currentUser,
+  activeCourseTitle,
+  onOpenAuth,
+  onOpenProfile,
+  onOpenSimulator,
+  onOpenCatalog,
+  onToggleSidebar
+}) => {
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      const savedTheme = localStorage.getItem('elohim_lms_theme');
+      if (savedTheme) return savedTheme === 'dark';
+      return document.documentElement.classList.contains('dark') || true;
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (isDarkMode) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('elohim_lms_theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('elohim_lms_theme', 'light');
+      }
+    } catch (e) {
+      console.error('Failed to toggle theme', e);
+    }
+  }, [isDarkMode]);
+
+  const toggleTheme = () => {
+    setIsDarkMode(prev => !prev);
+  };
+
+  const getBreadcrumbLabel = (view: NavView) => {
+    switch (view) {
+      case 'dashboard': return 'Dashboard';
+      case 'catalog': return 'Course Catalog';
+      case 'videos': return 'Interactive Video Studio';
+      case 'resources': return 'Resource Library';
+      case 'module': return 'Curriculum';
+      case 'lab': return 'Hands-on Labs';
+      case 'simulator': return 'Simulator Sandbox';
+      case 'exam': return 'Final Assessment';
+      case 'verify': return 'Verification Registry';
+      case 'admin': return 'Staff Console';
+      default: return 'LMS';
+    }
+  };
+
+  return (
+    <header className="h-14 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 sm:px-6 z-10 select-none transition-colors">
+      {/* Breadcrumb / Title */}
+      <div className="flex items-center gap-2.5 min-w-0">
+        {onToggleSidebar && (
+          <button
+            onClick={onToggleSidebar}
+            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden transition"
+            title="Toggle Navigation Menu"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        )}
+        <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-500 tracking-wider hidden sm:inline">
+          {activeCourseTitle ? activeCourseTitle.split('–')[0].trim() : getBreadcrumbLabel(currentView)}
+        </span>
+        <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">/</span>
+        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate max-w-[180px] sm:max-w-md">
+          {currentTitle}
+        </span>
+      </div>
+
+      {/* Right Controls */}
+      <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        {/* Browse Courses Shortcut */}
+        {onOpenCatalog && currentView !== 'catalog' && (
+          <button
+            onClick={onOpenCatalog}
+            className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-cyan-400 text-xs font-semibold transition"
+            title="Explore All Courses"
+          >
+            <Compass className="w-3.5 h-3.5" />
+            <span>Courses</span>
+          </button>
+        )}
+
+        {/* Progress Pill */}
+        <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+          <span className="text-slate-500 dark:text-slate-400 hidden md:inline">Progress:</span>
+          <span className="font-bold text-blue-600 dark:text-cyan-400 font-mono pr-1">{overallPercentage}%</span>
+          <div className="w-10 sm:w-12 bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+            <div
+              className="bg-blue-600 dark:bg-cyan-500 h-full rounded-full transition-all duration-300"
+              style={{ width: `${overallPercentage}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Theme Toggle (Light / Dark) */}
+        <button
+          onClick={toggleTheme}
+          className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label="Toggle Theme"
+        >
+          {isDarkMode ? (
+            <Sun className="w-4 h-4 text-amber-400" />
+          ) : (
+            <Moon className="w-4 h-4 text-slate-700" />
+          )}
+        </button>
+
+        {/* Student Profile / Login Button */}
+        {currentUser ? (
+          <button
+            onClick={onOpenProfile}
+            className="flex items-center gap-2 py-1 px-2.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 transition text-slate-800 dark:text-slate-200"
+            title="Manage Student Profile"
+          >
+            <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold">
+              {currentUser.fullName.charAt(0).toUpperCase()}
+            </div>
+            <span className="hidden sm:inline max-w-[120px] truncate">{currentUser.fullName}</span>
+            {currentUser.role !== 'student' && (
+              <span className="text-[9px] font-mono px-1 py-0.2 bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300 rounded uppercase">
+                {currentUser.role}
+              </span>
+            )}
+          </button>
+        ) : (
+          <button
+            onClick={onOpenAuth}
+            className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition shadow-xs"
+          >
+            <LogIn className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Sign In</span>
+          </button>
+        )}
+
+        {/* Simulator fast launcher button */}
+        {currentView !== 'simulator' && (
+          <button
+            onClick={onOpenSimulator}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white text-xs font-semibold transition shadow-xs"
+          >
+            <Network className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Simulator</span>
+          </button>
+        )}
+      </div>
+    </header>
+  );
+};
