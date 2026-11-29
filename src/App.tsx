@@ -17,6 +17,9 @@ import { PublicVerificationView } from './components/verification/PublicVerifica
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AuthModal } from './components/auth/AuthModal';
 import { UserProfileModal } from './components/auth/UserProfileModal';
+import { WhatsAppSupportWidget } from './components/whatsapp/WhatsAppSupportWidget';
+import { CheckoutModal } from './components/payment/CheckoutModal';
+import { CourseAccessGuard } from './components/common/CourseAccessGuard';
 
 import { allModules, getModuleById } from './data/modulesData';
 import { allLabs, getLabById } from './data/labsData';
@@ -25,11 +28,13 @@ import type { NetworkTopology } from './types/simulator';
 import type { UserProgressState, FinalExamResult } from './types/user';
 import type { LabEvaluationResult } from './types/lab';
 import type { UserProfile } from './types/auth';
+import type { Course, PaymentRecord } from './types/course';
 
 import { authService } from './services/authService';
 import { progressService } from './services/progressService';
 import { certificateService } from './services/certificateService';
 import { courseService } from './services/courseService';
+import { paymentService } from './services/paymentService';
 
 const STORAGE_KEY_TOPOLOGY = 'elohim_academy_topology_v1';
 const STORAGE_KEY_ACTIVE_COURSE = 'elohim_lms_active_course_v1';
@@ -53,6 +58,9 @@ export function App() {
       return 'course-net-01';
     }
   });
+
+  // Checkout modal
+  const [checkoutCourse, setCheckoutCourse] = useState<Course | null>(null);
 
   // Check URL query parameters for public certificate verification (?verify=EA-NET-...)
   const urlVerifyParam = new URLSearchParams(window.location.search).get('verify');
@@ -198,11 +206,31 @@ export function App() {
 
   // Course Selector Handler
   const handleSelectCourse = (courseId: string, startLesson: boolean = false) => {
+    const userId = currentUser ? currentUser.id : 'guest-student';
+    const course = courseService.getCourseById(courseId);
+
+    if (course && course.accessType === 'paid') {
+      const hasAccess = paymentService.hasCourseAccess(userId, course.id, course.accessType);
+      if (!hasAccess) {
+        setCheckoutCourse(course);
+        return;
+      }
+    }
+
     setActiveCourseId(courseId);
     if (courseId === 'course-cyber-net-02') {
       setCurrentView('videos');
     } else if (courseId === 'course-net-01') {
       setCurrentView(startLesson ? 'module' : 'dashboard');
+    } else {
+      setCurrentView('dashboard');
+    }
+  };
+
+  const handlePaymentSuccess = (payment: PaymentRecord) => {
+    setActiveCourseId(payment.courseId);
+    if (payment.courseId === 'course-cyber-net-02') {
+      setCurrentView('videos');
     } else {
       setCurrentView('dashboard');
     }
@@ -235,7 +263,7 @@ export function App() {
   const activeLab = getLabById(selectedLabId) || allLabs[0];
 
   return (
-    <div className="flex h-screen bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans transition-colors">
+    <div className="flex h-screen bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans transition-colors relative">
       {/* Sidebar Navigation */}
       <Sidebar
         currentView={currentView}
@@ -322,13 +350,30 @@ export function App() {
 
           {currentView === 'videos' && (
             <div className="flex-1 overflow-y-auto">
-              <VideoLearningView
-                currentUser={currentUser}
-                onNavigateToModule={(moduleId) => {
-                  setSelectedModuleId(moduleId);
-                  setCurrentView('module');
-                }}
-              />
+              {activeCourse && activeCourse.accessType === 'paid' ? (
+                <CourseAccessGuard
+                  course={activeCourse}
+                  currentUser={currentUser}
+                  onOpenCheckout={(c) => setCheckoutCourse(c)}
+                  onOpenAuth={() => setShowAuthModal(true)}
+                >
+                  <VideoLearningView
+                    currentUser={currentUser}
+                    onNavigateToModule={(moduleId) => {
+                      setSelectedModuleId(moduleId);
+                      setCurrentView('module');
+                    }}
+                  />
+                </CourseAccessGuard>
+              ) : (
+                <VideoLearningView
+                  currentUser={currentUser}
+                  onNavigateToModule={(moduleId) => {
+                    setSelectedModuleId(moduleId);
+                    setCurrentView('module');
+                  }}
+                />
+              )}
             </div>
           )}
 
@@ -392,6 +437,25 @@ export function App() {
           )}
         </div>
       </div>
+
+      {/* Floating Official WhatsApp Support Widget */}
+      <WhatsAppSupportWidget
+        currentUser={currentUser}
+        activeCourseTitle={activeCourse?.title}
+        activeCourseId={activeCourse?.id}
+      />
+
+      {/* Checkout Modal */}
+      {checkoutCourse && (
+        <CheckoutModal
+          isOpen={!!checkoutCourse}
+          course={checkoutCourse}
+          currentUser={currentUser}
+          onClose={() => setCheckoutCourse(null)}
+          onOpenAuth={() => setShowAuthModal(true)}
+          onPaymentSuccess={handlePaymentSuccess}
+        />
+      )}
 
       {/* Authentication Modal */}
       {showAuthModal && (

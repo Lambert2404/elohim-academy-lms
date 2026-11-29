@@ -1,7 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import type { Course, CourseCategory, CourseDifficulty, CourseEnrollment } from '../../types/course';
+import type { Course, CourseCategory, CourseDifficulty, CourseEnrollment, PaymentRecord } from '../../types/course';
 import type { UserProfile } from '../../types/auth';
 import { courseService } from '../../services/courseService';
+import { paymentService } from '../../services/paymentService';
+import { OFFICIAL_WHATSAPP_PHONE } from '../../services/whatsappService';
+import { CheckoutModal } from '../payment/CheckoutModal';
 import {
   Search,
   BookOpen,
@@ -18,7 +21,10 @@ import {
   Video,
   ShieldCheck,
   CheckCircle2,
-  LogIn
+  LogIn,
+  CreditCard,
+  Lock,
+  Phone
 } from 'lucide-react';
 
 interface CourseCatalogViewProps {
@@ -38,9 +44,12 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
   const [selectedPricing, setSelectedPricing] = useState<'all' | 'free' | 'paid'>('all');
   const [activeDetailCourse, setActiveDetailCourse] = useState<Course | null>(null);
 
+  // Checkout modal state
+  const [checkoutCourse, setCheckoutCourse] = useState<Course | null>(null);
+
   // Active courses from service
   const allCourses = useMemo(() => {
-    return courseService.getAllCourses().filter(c => c.status === 'published' || c.status === 'draft');
+    return courseService.getAllCourses().filter(c => c.status === 'published');
   }, []);
 
   const userId = currentUser ? currentUser.id : 'guest-student';
@@ -77,11 +86,24 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
     });
   }, [allCourses, searchQuery, selectedCategory, selectedDifficulty, selectedPricing]);
 
-  const handleEnrollOrOpen = (courseId: string) => {
-    if (!userEnrollments.has(courseId)) {
-      courseService.enrollStudent(userId, courseId);
+  const handleEnrollOrOpen = (course: Course) => {
+    const hasAccess = paymentService.hasCourseAccess(userId, course.id, course.accessType);
+
+    if (course.accessType === 'paid' && !hasAccess) {
+      // Open checkout for paid course
+      setCheckoutCourse(course);
+      return;
     }
-    onSelectCourse(courseId, true);
+
+    if (!userEnrollments.has(course.id)) {
+      courseService.enrollStudent(userId, course.id);
+    }
+    onSelectCourse(course.id, true);
+  };
+
+  const handlePaymentSuccess = (payment: PaymentRecord) => {
+    courseService.enrollStudent(userId, payment.courseId);
+    onSelectCourse(payment.courseId, true);
   };
 
   const getCategoryBadgeClass = (category: CourseCategory) => {
@@ -122,13 +144,13 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
         <div className="relative z-10 max-w-3xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold tracking-wide">
             <Sparkles className="w-3.5 h-3.5" />
-            ELOHIM ACADEMY MULTI-DISCIPLINARY LMS
+            ELOHIM ACADEMY ADMISSIONS & LEARNING
           </div>
           <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
             Explore Professional Engineering, Networking & Cybersecurity Courses
           </h1>
           <p className="text-slate-300 text-sm lg:text-base leading-relaxed">
-            Gain practical, lab-verified technical mastery. Seamlessly switch between courses, track independent module progress, stream synchronized Google Drive lectures, and graduate with verifiable digital credentials.
+            Gain verified technical mastery. Seamlessly switch between courses, track independent module progress, stream synchronized Google Drive lectures, pay securely via Tanzania Mobile Money, and graduate with verifiable digital credentials.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-400">
@@ -137,12 +159,12 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
               <span>Independent Student Tracking</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-emerald-400" />
-              <span>Integrated Google Drive Video Streaming</span>
+              <CreditCard className="w-4 h-4 text-emerald-400" />
+              <span>M-Pesa, Mixx by Yas & Airtel Money</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-amber-400" />
-              <span>Digital Certificate of Completion</span>
+              <Phone className="w-4 h-4 text-amber-400" />
+              <span>WhatsApp Support ({OFFICIAL_WHATSAPP_PHONE})</span>
             </div>
             {!currentUser && (
               <button
@@ -182,7 +204,7 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
 
           {/* Quick Stats */}
           <div className="text-xs text-slate-400 flex items-center gap-4">
-            <span>Showing <strong className="text-white">{filteredCourses.length}</strong> of {allCourses.length} Courses</span>
+            <span>Showing <strong className="text-white">{filteredCourses.length}</strong> Genuine Courses</span>
             {userEnrollments.size > 0 && (
               <span className="px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 font-semibold border border-cyan-500/20">
                 {userEnrollments.size} Active Enrolled
@@ -228,12 +250,24 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
       </div>
 
       {/* Course Grid */}
-      {filteredCourses.length === 0 ? (
+      {allCourses.length === 0 ? (
+        /* PART 10 Requirement: Professional empty-state when no genuine course published */
+        <div className="text-center py-20 bg-slate-950/60 rounded-3xl border border-dashed border-slate-800 p-8 space-y-4 max-w-lg mx-auto">
+          <GraduationCap className="w-16 h-16 text-slate-600 mx-auto" />
+          <h3 className="text-lg font-bold text-slate-200">No courses are currently available. Please check again soon.</h3>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Elohim Academy only publishes verified, institutional-grade engineering courses. Contact admissions via WhatsApp for scheduled cohort intake dates.
+          </p>
+          <div className="pt-2">
+            <span className="text-xs font-mono text-cyan-400">Official WhatsApp: {OFFICIAL_WHATSAPP_PHONE}</span>
+          </div>
+        </div>
+      ) : filteredCourses.length === 0 ? (
         <div className="text-center py-16 bg-slate-950/40 rounded-3xl border border-dashed border-slate-800 p-8 space-y-3">
           <GraduationCap className="w-12 h-12 text-slate-600 mx-auto" />
-          <h3 className="text-base font-semibold text-slate-300">No courses match your search criteria</h3>
+          <h3 className="text-base font-semibold text-slate-300">No courses match your filter criteria</h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Try adjusting your search terms or clearing selected category filters to explore the full curriculum.
+            Try adjusting your search terms or clearing selected category filters.
           </p>
           <button
             onClick={() => {
@@ -252,8 +286,10 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
           {filteredCourses.map(course => {
             const enrollment = userEnrollments.get(course.id);
             const isEnrolled = !!enrollment;
+            const hasAccess = paymentService.hasCourseAccess(userId, course.id, course.accessType);
             const progressPct = enrollment?.progressPercentage || 0;
             const totalLessons = course.modules.reduce((acc, m) => acc + m.lessons.length, 0);
+            const priceTzs = course.priceTzs || (course.price ? course.price * 2600 : 65000);
 
             return (
               <div
@@ -282,9 +318,9 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                     </span>
                   </div>
 
-                  {/* Free/Enrolled Status */}
+                  {/* Free/Enrolled/Paid Status */}
                   <div className="absolute top-3 right-3">
-                    {isEnrolled ? (
+                    {hasAccess && isEnrolled ? (
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/90 text-slate-950 border border-emerald-400 flex items-center gap-1 shadow-sm">
                         <CheckCircle2 className="w-3 h-3" />
                         Enrolled
@@ -294,8 +330,8 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                         FREE
                       </span>
                     ) : (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                        ${course.price}
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono">
+                        TZS {priceTzs.toLocaleString()}
                       </span>
                     )}
                   </div>
@@ -332,12 +368,12 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                         <span className="truncate text-slate-300 text-[11px]">{course.instructor.name}</span>
                       </div>
                       <span className="text-[11px] text-amber-400 font-semibold flex items-center gap-1 shrink-0">
-                        ★ {course.rating.toFixed(1)}
+                        ★ {course.rating ? course.rating.toFixed(1) : '5.0'}
                       </span>
                     </div>
 
-                    {/* Progress Bar (if enrolled) */}
-                    {isEnrolled && (
+                    {/* Progress Bar (if enrolled & active) */}
+                    {hasAccess && isEnrolled && (
                       <div className="space-y-1">
                         <div className="flex justify-between text-[11px] text-slate-400">
                           <span>Learning Progress</span>
@@ -364,21 +400,28 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                     </button>
 
                     <button
-                      onClick={() => handleEnrollOrOpen(course.id)}
+                      onClick={() => handleEnrollOrOpen(course)}
                       className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-sm ${
-                        isEnrolled
+                        hasAccess && isEnrolled
                           ? 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold'
+                          : course.accessType === 'paid'
+                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold'
                           : 'bg-blue-600 hover:bg-blue-500 text-white'
                       }`}
                     >
-                      {isEnrolled ? (
+                      {hasAccess && isEnrolled ? (
                         <>
                           <PlayCircle className="w-3.5 h-3.5" />
                           <span>Continue</span>
                         </>
+                      ) : course.accessType === 'paid' ? (
+                        <>
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Enroll (TZS {priceTzs.toLocaleString()})</span>
+                        </>
                       ) : (
                         <>
-                          <span>Enroll Now</span>
+                          <span>Enroll Free</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </>
                       )}
@@ -450,8 +493,8 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                 </div>
 
                 <div className="text-right hidden sm:block">
-                  <div className="text-xs text-slate-400">Institution</div>
-                  <div className="text-xs font-bold text-slate-200">Elohim Academy</div>
+                  <div className="text-xs text-slate-400">Admissions Desk</div>
+                  <div className="text-xs font-bold text-emerald-400 font-mono">{OFFICIAL_WHATSAPP_PHONE}</div>
                 </div>
               </div>
 
@@ -512,9 +555,6 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                         </div>
                         <span className="text-[11px] text-slate-400">{mod.lessons.length} lessons</span>
                       </div>
-                      {mod.description && (
-                        <p className="text-[11px] text-slate-400 pl-7">{mod.description}</p>
-                      )}
 
                       {/* Lesson items preview */}
                       <div className="pl-7 space-y-1 pt-1">
@@ -547,13 +587,15 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
             {/* Modal Footer CTA */}
             <div className="p-4 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between shrink-0">
               <div className="text-xs text-slate-400">
-                {userEnrollments.has(activeDetailCourse.id) ? (
+                {paymentService.hasCourseAccess(userId, activeDetailCourse.id, activeDetailCourse.accessType) ? (
                   <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />
-                    You are already enrolled in this course
+                    Course access unlocked for your account
                   </span>
                 ) : (
-                  <span>Enrollment includes complete video access, interactive labs and certificate.</span>
+                  <span>
+                    Price: <strong className="text-cyan-400 font-mono">TZS {(activeDetailCourse.priceTzs || 65000).toLocaleString()}</strong>
+                  </span>
                 )}
               </div>
 
@@ -566,18 +608,32 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                 </button>
                 <button
                   onClick={() => {
-                    handleEnrollOrOpen(activeDetailCourse.id);
+                    handleEnrollOrOpen(activeDetailCourse);
                     setActiveDetailCourse(null);
                   }}
                   className="px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition flex items-center gap-2 shadow-md shadow-cyan-500/20"
                 >
-                  {userEnrollments.has(activeDetailCourse.id) ? 'Continue Learning' : 'Enroll & Start Learning'}
+                  {paymentService.hasCourseAccess(userId, activeDetailCourse.id, activeDetailCourse.accessType)
+                    ? 'Continue Learning'
+                    : `Enroll (TZS ${(activeDetailCourse.priceTzs || 65000).toLocaleString()})`}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
           </div>
         </div>
+      )}
+
+      {/* Checkout Modal */}
+      {checkoutCourse && (
+        <CheckoutModal
+          isOpen={!!checkoutCourse}
+          course={checkoutCourse}
+          currentUser={currentUser}
+          onClose={() => setCheckoutCourse(null)}
+          onOpenAuth={onOpenAuth}
+          onPaymentSuccess={handlePaymentSuccess}
+        />
       )}
     </div>
   );

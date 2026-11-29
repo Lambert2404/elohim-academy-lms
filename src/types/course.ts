@@ -13,6 +13,26 @@ export type CourseDifficulty = 'beginner' | 'intermediate' | 'advanced';
 
 export type CourseStatus = 'draft' | 'under-review' | 'published' | 'archived';
 
+export type CourseAccessType = 'free' | 'paid' | 'admin_assigned' | 'restricted';
+
+export type PaymentMethod =
+  | 'mpesa'
+  | 'mixx'
+  | 'airtel'
+  | 'halopesa'
+  | 'card'
+  | 'bank_transfer'
+  | 'whatsapp_manual';
+
+export type PaymentStatus =
+  | 'pending'
+  | 'processing'
+  | 'successful'
+  | 'failed'
+  | 'cancelled'
+  | 'refunded'
+  | 'manually_verified';
+
 export type LessonContentType =
   | 'video'
   | 'reading'
@@ -48,6 +68,7 @@ export interface CourseLesson {
   checkpoints?: VideoCheckpoint[];
   labId?: number; // Optional link to network/security simulator lab
   order: number;
+  isFreePreview?: boolean;
 }
 
 export interface CourseModule {
@@ -86,7 +107,13 @@ export interface Course {
   learningOutcomes: string[];
   targetAudience: string[];
   isFree: boolean;
+  accessType: CourseAccessType;
   price?: number;
+  priceTzs?: number;
+  priceUsd?: number;
+  accessDurationDays?: number;
+  paymentInstructions?: string;
+  acceptedPaymentMethods?: PaymentMethod[];
   certificateEligible: boolean;
   status: CourseStatus;
   createdAt: string;
@@ -112,6 +139,103 @@ export interface CourseEnrollment {
   quizScores: Record<string, number>;
   finalExamScore?: number;
   certificateId?: string;
+  hasAccess?: boolean;
+  accessGrantId?: string;
+  paymentReference?: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  studentEmail: string;
+  studentPhone?: string;
+  courseId: string;
+  courseTitle: string;
+  enrollmentReference: string;
+  paymentReference: string;
+  amountTzs: number;
+  currency: 'TZS' | 'USD';
+  paymentMethod: PaymentMethod;
+  providerTransactionId?: string;
+  status: PaymentStatus;
+  createdAt: string;
+  verifiedAt?: string;
+  verifiedBy?: string;
+  notes?: string;
+  metadata?: Record<string, any>;
+}
+
+export interface AccessGrantRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  studentEmail: string;
+  studentPhone?: string;
+  courseId: string;
+  courseTitle: string;
+  grantType: 'payment' | 'manual_complimentary' | 'scholarship' | 'special_enrollment';
+  grantedBy: string;
+  grantedAt: string;
+  expiresAt?: string;
+  status: 'active' | 'revoked' | 'expired';
+  revokedAt?: string;
+  revokedBy?: string;
+  notes?: string;
+  paymentId?: string;
+}
+
+export interface AdminAuditLog {
+  id: string;
+  adminId: string;
+  adminName: string;
+  action:
+    | 'grant_access'
+    | 'revoke_access'
+    | 'extend_access'
+    | 'manual_payment_verify'
+    | 'update_pricing'
+    | 'update_whatsapp_settings'
+    | 'create_course'
+    | 'archive_course';
+  targetStudentId?: string;
+  targetStudentName?: string;
+  targetCourseId?: string;
+  targetCourseTitle?: string;
+  details: string;
+  reason?: string;
+  timestamp: string;
+}
+
+export interface WhatsAppConfig {
+  officialPhone: string; // '+255789418753'
+  internationalLink: string; // 'https://wa.me/255789418753'
+  businessPhoneId?: string;
+  wabaId?: string;
+  accessToken?: string;
+  webhookVerifyToken?: string;
+  isApiEnabled: boolean;
+  updatedAt?: string;
+}
+
+export interface WhatsAppNotification {
+  id: string;
+  recipientPhone: string;
+  recipientName: string;
+  eventType:
+    | 'new_enrollment'
+    | 'payment_instructions'
+    | 'payment_confirmation'
+    | 'access_granted'
+    | 'access_revoked'
+    | 'course_completion'
+    | 'certificate_issued'
+    | 'support_inquiry';
+  messageBody: string;
+  channel: 'direct_chat_link' | 'cloud_api';
+  status: 'pending' | 'sent' | 'delivered' | 'failed';
+  timestamp: string;
+  error?: string;
 }
 
 export interface DriveImportedItem {
@@ -139,4 +263,6 @@ export interface PlatformStats {
   activeStudents: number;
   courseCompletionRate: number;
   certificatesIssued: number;
+  totalRevenueTzs?: number;
+  pendingVerificationsCount?: number;
 }

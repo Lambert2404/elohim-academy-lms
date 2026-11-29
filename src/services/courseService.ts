@@ -98,7 +98,9 @@ function getInitialCourses(): Course[] {
       ],
       targetAudience: ['University students', 'Aspiring network technicians', 'Beginners entering IT'],
       isFree: true,
-      price: 0,
+      accessType: 'free',
+      priceTzs: 0,
+      priceUsd: 0,
       certificateEligible: true,
       status: 'published',
       createdAt: '2026-11-01',
@@ -134,8 +136,13 @@ function getInitialCourses(): Course[] {
         'Identify vulnerable unencrypted protocols (HTTP, FTP, Telnet) vs secure equivalents (HTTPS, SFTP, SSH).'
       ],
       targetAudience: ['Cybersecurity analysts', 'Security operations center (SOC) beginners', 'Network defenders'],
-      isFree: true,
-      price: 0,
+      isFree: false,
+      accessType: 'paid',
+      priceTzs: 65000,
+      priceUsd: 25,
+      accessDurationDays: 365,
+      acceptedPaymentMethods: ['mpesa', 'mixx', 'airtel', 'halopesa', 'whatsapp_manual'],
+      paymentInstructions: 'Pay via Vodacom M-Pesa, Mixx by Yas, Airtel Money, HaloPesa, or connect with our official WhatsApp admissions line (+255789418753) for instant invoice activation.',
       certificateEligible: true,
       status: 'published',
       createdAt: '2026-11-20',
@@ -144,206 +151,6 @@ function getInitialCourses(): Course[] {
       featured: true,
       enrollmentCount: 92,
       rating: 5.0
-    },
-    {
-      id: 'course-cyber-03',
-      slug: 'cybersecurity-threat-defense-essentials',
-      title: 'Cybersecurity Fundamentals & Threat Defense',
-      subtitle: 'Hands-on exploration of intrusion detection, encryption, and incident response.',
-      description: 'Explore core defense-in-depth principles: public key infrastructure (PKI), TLS handshakes, password hashing, access control lists (ACLs), Wi-Fi security, and defensive incident handling.',
-      category: 'cybersecurity',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=800&q=80',
-      coverImageUrl: 'https://images.unsplash.com/photo-1510511459019-5dda7724fd87?auto=format&fit=crop&w=1600&q=80',
-      instructor: {
-        id: 'inst-03',
-        name: 'Sarah M. Chen',
-        title: 'Cyber Defense Specialist & CISSP Instructor',
-        email: 'sarah.chen@elohim.academy'
-      },
-      difficulty: 'intermediate',
-      estimatedDuration: '16 Hours',
-      language: 'English',
-      prerequisites: ['Networking Basics or equivalent knowledge'],
-      learningOutcomes: [
-        'Deploy symmetric and asymmetric encryption schemes.',
-        'Recognize social engineering and phishing attack patterns.',
-        'Harden server endpoints and network perimeters.',
-        'Draft an actionable Incident Response Plan.'
-      ],
-      targetAudience: ['Junior security analysts', 'System administrators'],
-      isFree: true,
-      price: 0,
-      certificateEligible: true,
-      status: 'published',
-      createdAt: '2026-11-15',
-      updatedAt: '2026-11-29',
-      modules: [
-        {
-          id: 1,
-          courseId: 'course-cyber-03',
-          title: 'Module 1: The Modern Threat Landscape',
-          description: 'Understanding malware types, ransomware economics, and attack lifecycles.',
-          order: 1,
-          lessons: [
-            {
-              id: 'c3-les-1',
-              moduleId: 1,
-              courseId: 'course-cyber-03',
-              title: 'Anatomy of a Cyber Attack',
-              contentType: 'reading',
-              durationMinutes: 25,
-              content: '### The Cyber Kill Chain\n\nUnderstanding reconnaissance, weaponization, delivery, exploitation, installation, command & control (C2), and actions on objectives.',
-              order: 1
-            },
-            {
-              id: 'c3-les-2',
-              moduleId: 1,
-              courseId: 'course-cyber-03',
-              title: 'Ransomware & Social Engineering Mechanics',
-              contentType: 'interactive',
-              durationMinutes: 30,
-              content: '### Social Engineering Defense\n\nHow spear-phishing, baiting, and watering hole attacks compromise perimeter defenses.',
-              order: 2
-            }
-          ]
-        },
-        {
-          id: 2,
-          courseId: 'course-cyber-03',
-          title: 'Module 2: Cryptographic Foundations & PKI',
-          description: 'Ciphers, AES, RSA, digital certificates, and TLS handshakes.',
-          order: 2,
-          lessons: [
-            {
-              id: 'c3-les-3',
-              moduleId: 2,
-              courseId: 'course-cyber-03',
-              title: 'Symmetric vs Asymmetric Cryptography',
-              contentType: 'reading',
-              durationMinutes: 30,
-              content: '### Public Key Infrastructure\n\nWhy AES-256 encrypts the payload while RSA/ECC handles key exchange.',
-              order: 1
-            }
-          ]
-        }
-      ],
-      featured: false,
-      enrollmentCount: 65,
-      rating: 4.8
-    },
-    {
-      id: 'course-prog-04',
-      slug: 'python-for-network-automation',
-      title: 'Python for Network Automation & Security Scripting',
-      subtitle: 'Programmatic router configuration, automated ping sweeps, and packet inspection.',
-      description: 'Learn Python programming targeted at networking engineers: write scripts to parse configuration files, interact with switches via SSH, automate ping testing, and consume network device REST APIs.',
-      category: 'programming',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1526379095098-d400fd0bf935?auto=format&fit=crop&w=800&q=80',
-      coverImageUrl: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=1600&q=80',
-      instructor: {
-        id: 'inst-04',
-        name: 'James K. Mwangi',
-        title: 'Senior DevNet Engineer & Software Architect',
-        email: 'james.mwangi@elohim.academy'
-      },
-      difficulty: 'intermediate',
-      estimatedDuration: '20 Hours',
-      language: 'English',
-      prerequisites: ['Basic network terminology and computer literacy'],
-      learningOutcomes: [
-        'Write modular Python scripts using functions, lists, and dictionaries.',
-        'Automate SSH connections to network equipment using Netmiko/Paramiko.',
-        'Parse JSON and YAML configurations from network RESTCONF APIs.',
-        'Build automated diagnostic ping and traceroute verification scripts.'
-      ],
-      targetAudience: ['Network administrators wanting to automate repetitive tasks', 'DevOps learners'],
-      isFree: true,
-      price: 0,
-      certificateEligible: true,
-      status: 'published',
-      createdAt: '2026-11-10',
-      updatedAt: '2026-11-29',
-      modules: [
-        {
-          id: 1,
-          courseId: 'course-prog-04',
-          title: 'Module 1: Python Essentials for Engineers',
-          description: 'Data types, loops, IP address manipulation with ipaddress library.',
-          order: 1,
-          lessons: [
-            {
-              id: 'c4-les-1',
-              moduleId: 1,
-              courseId: 'course-prog-04',
-              title: 'Working with IPv4 Addresses in Python',
-              contentType: 'reading',
-              durationMinutes: 25,
-              content: '```python\nimport ipaddress\n\nnet = ipaddress.ip_network("192.168.1.0/24")\nprint(f"Total hosts: {net.num_addresses - 2}")\n```',
-              order: 1
-            }
-          ]
-        }
-      ],
-      featured: false,
-      enrollmentCount: 51,
-      rating: 4.9
-    },
-    {
-      id: 'course-db-05',
-      slug: 'relational-database-design-and-sql',
-      title: 'Relational Database Design & SQL Essentials',
-      subtitle: 'From ER diagrams to complex multi-table queries, indexing, and ACID transactions.',
-      description: 'Master practical relational database principles: Entity Relationship Modeling, 1NF/2NF/3NF normalization, writing SQL queries (SELECT, JOIN, GROUP BY), index optimization, and transaction safety in PostgreSQL.',
-      category: 'database',
-      thumbnailUrl: 'https://images.unsplash.com/photo-1544383835-bda2bc66a55d?auto=format&fit=crop&w=800&q=80',
-      coverImageUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1600&q=80',
-      instructor: {
-        id: 'inst-05',
-        name: 'Elena Rostova',
-        title: 'Database Architect & Enterprise Data Engineer',
-        email: 'elena.rostova@elohim.academy'
-      },
-      difficulty: 'beginner',
-      estimatedDuration: '14 Hours',
-      language: 'English',
-      prerequisites: ['Basic computer skills'],
-      learningOutcomes: [
-        'Design relational data schemas using ER diagrams and primary/foreign keys.',
-        'Write complex SQL queries utilizing INNER, LEFT, and FULL OUTER JOINs.',
-        'Create indexes to speed up query execution plans.',
-        'Understand ACID properties in enterprise databases.'
-      ],
-      targetAudience: ['Data enthusiasts', 'Backend developer beginners', 'IT technicians'],
-      isFree: true,
-      price: 0,
-      certificateEligible: true,
-      status: 'published',
-      createdAt: '2026-11-05',
-      updatedAt: '2026-11-29',
-      modules: [
-        {
-          id: 1,
-          courseId: 'course-db-05',
-          title: 'Module 1: Relational Architecture & Table Design',
-          description: 'Rows, columns, constraints, and relational integrity.',
-          order: 1,
-          lessons: [
-            {
-              id: 'c5-les-1',
-              moduleId: 1,
-              courseId: 'course-db-05',
-              title: 'Fundamentals of Tables & Foreign Keys',
-              contentType: 'reading',
-              durationMinutes: 20,
-              content: '### Relational Tables\n\nUnderstanding primary keys, foreign key constraints, and relational cardinality (1:1, 1:N, N:M).',
-              order: 1
-            }
-          ]
-        }
-      ],
-      featured: false,
-      enrollmentCount: 39,
-      rating: 4.7
     }
   ];
 }
@@ -351,7 +158,27 @@ function getInitialCourses(): Course[] {
 function getStoredCourses(): Course[] {
   try {
     const raw = localStorage.getItem(STORAGE_COURSES_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed: Course[] = JSON.parse(raw);
+      // Strictly enforce No Demo Courses: Keep only authentic Elohim Academy courses
+      const valid = parsed.filter(c => c.id === 'course-net-01' || c.id === 'course-cyber-net-02' || (c.createdAt && c.createdAt > '2026-11-29T23:00:00Z'));
+      if (valid.length > 0) {
+        return valid.map(c => {
+          if (!c.accessType) {
+            c.accessType = c.isFree ? 'free' : 'paid';
+          }
+          if (c.id === 'course-cyber-net-02') {
+            c.isFree = false;
+            c.accessType = 'paid';
+            c.priceTzs = 65000;
+            c.priceUsd = 25;
+            c.acceptedPaymentMethods = ['mpesa', 'mixx', 'airtel', 'halopesa', 'whatsapp_manual'];
+            c.paymentInstructions = 'Pay via Vodacom M-Pesa, Mixx by Yas, Airtel Money, HaloPesa, or connect with our official WhatsApp admissions line (+255789418753) for instant invoice activation.';
+          }
+          return c;
+        });
+      }
+    }
   } catch (e) {
     console.error('Failed to read courses from storage', e);
   }
@@ -469,6 +296,10 @@ export const courseService = {
       targetAudience: courseData.targetAudience || [],
       isFree: courseData.isFree ?? true,
       price: courseData.price || 0,
+      priceTzs: courseData.priceTzs ?? (courseData.price || 0),
+      accessType: courseData.accessType || (courseData.isFree === false ? 'paid' : 'free'),
+      acceptedPaymentMethods: courseData.acceptedPaymentMethods || ['mpesa', 'mixx', 'airtel', 'halopesa', 'whatsapp_manual'],
+      paymentInstructions: courseData.paymentInstructions || 'Pay via M-Pesa, Mixx by Yas, Airtel Money or HaloPesa, or connect via WhatsApp +255789418753 for instant assistance.',
       certificateEligible: courseData.certificateEligible ?? true,
       status: courseData.status || 'draft',
       createdAt: new Date().toISOString().split('T')[0],

@@ -1,31 +1,49 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ShieldAlert,
   Users,
   Settings,
   Award,
-  Upload,
   CheckCircle2,
-  Save,
   Trash2,
   Lock,
   ExternalLink,
   BookOpen,
   Plus,
-  Copy,
   BarChart3,
   Video,
   FolderDown,
-  RefreshCw
+  RefreshCw,
+  CreditCard,
+  MessageSquare,
+  ShieldCheck,
+  Search,
+  Clock,
+  UserCheck,
+  FileText,
+  X,
+  Upload,
+  Save,
+  Play
 } from 'lucide-react';
 import type { UserProfile } from '../../types/auth';
 import type { BrandConfig } from '../../types/brand';
-import type { Course, DriveImportedItem, PlatformStats } from '../../types/course';
+import type {
+  Course,
+  DriveImportedItem,
+  PlatformStats,
+  PaymentRecord,
+  AccessGrantRecord,
+  AdminAuditLog,
+  WhatsAppConfig,
+  WhatsAppNotification
+} from '../../types/course';
 import { getBrandConfig, saveBrandConfig } from '../../config/brandConfig';
 import { authService } from '../../services/authService';
 import { certificateService } from '../../services/certificateService';
 import { courseService } from '../../services/courseService';
 import { googleDriveService } from '../../services/googleDriveService';
+import { paymentService, TANZANIA_PAYMENT_CHANNELS } from '../../services/paymentService';
+import { whatsappService, OFFICIAL_WHATSAPP_PHONE, OFFICIAL_WHATSAPP_LINK } from '../../services/whatsappService';
 import { CourseBuilderModal } from './CourseBuilderModal';
 
 interface AdminDashboardProps {
@@ -34,12 +52,38 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onOpenCourse }) => {
-  const [activeTab, setActiveTab] = useState<'courses' | 'drive' | 'analytics' | 'students' | 'brand' | 'certificates'>('courses');
+  const [activeTab, setActiveTab] = useState<
+    'courses' | 'payments' | 'access' | 'whatsapp' | 'drive' | 'analytics' | 'students' | 'certificates' | 'brand'
+  >('courses');
   const [courses, setCourses] = useState<Course[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [brandConfig, setBrandConfig] = useState<BrandConfig>(getBrandConfig());
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+
+  // Payments & Access State
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [accessGrants, setAccessGrants] = useState<AccessGrantRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
+  const [paymentSearch, setPaymentSearch] = useState('');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState<string>('all');
+
+  // Manual Access Grant Form State
+  const [grantStudentEmail, setGrantStudentEmail] = useState('');
+  const [grantStudentName, setGrantStudentName] = useState('');
+  const [grantCourseId, setGrantCourseId] = useState('course-cyber-net-02');
+  const [grantType, setGrantType] = useState<AccessGrantRecord['grantType']>('manual_complimentary');
+  const [grantNotes, setGrantNotes] = useState('');
+  const [grantDurationDays, setGrantDurationDays] = useState(365);
+
+  // Manual Verify Payment Modal State
+  const [selectedPaymentToVerify, setSelectedPaymentToVerify] = useState<PaymentRecord | null>(null);
+  const [verifyNotes, setVerifyNotes] = useState('');
+  const [verifyTransactionId, setVerifyTransactionId] = useState('');
+
+  // WhatsApp Config State
+  const [waConfig, setWaConfig] = useState<WhatsAppConfig>(whatsappService.getConfig());
+  const [waLogs, setWaLogs] = useState<WhatsAppNotification[]>([]);
 
   // Course Builder Modal State
   const [builderOpen, setBuilderOpen] = useState(false);
@@ -68,6 +112,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
 
     const userList = await authService.getAllUsers();
     setUsers(userList);
+
+    // Load payments, access grants, audit logs, and WhatsApp logs
+    setPayments(paymentService.getAllPayments());
+    setAccessGrants(paymentService.getAllAccessGrants());
+    setAuditLogs(paymentService.getAuditLogs());
+    setWaConfig(whatsappService.getConfig());
+    setWaLogs(whatsappService.getNotifications());
   };
 
   const handleOpenNewCourse = () => {
@@ -89,35 +140,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
       setSaveStatus(`New course "${savedCourse.title}" successfully created and saved.`);
     }
     loadData();
-    setTimeout(() => setSaveStatus(null), 3500);
+    setTimeout(() => setSaveStatus(null), 4000);
   };
 
-  const handleDuplicateCourse = (courseId: string) => {
-    const dup = courseService.duplicateCourse(courseId);
-    setSaveStatus(`Created draft copy: "${dup.title}"`);
-    loadData();
-    setTimeout(() => setSaveStatus(null), 3500);
+  const handleDeleteCourse = (courseId: string) => {
+    if (courseId === 'course-net-01' || courseId === 'course-cyber-net-02') {
+      alert('Flagship core courses cannot be deleted.');
+      return;
+    }
+    if (confirm('Are you sure you want to delete this course? All modules and lessons will be removed.')) {
+      courseService.deleteCourse(courseId);
+      loadData();
+      setSaveStatus('Course deleted.');
+      setTimeout(() => setSaveStatus(null), 3000);
+    }
   };
 
   const handleTogglePublish = (course: Course) => {
     if (course.status === 'published') {
-      courseService.updateCourse(course.id, { status: 'draft' });
-      setSaveStatus(`"${course.title}" moved to Draft status.`);
+      courseService.archiveCourse(course.id);
+      setSaveStatus(`Course "${course.title}" archived.`);
     } else {
       courseService.publishCourse(course.id);
-      setSaveStatus(`"${course.title}" is now Published live to the student catalog.`);
+      setSaveStatus(`Course "${course.title}" published to catalog.`);
     }
     loadData();
-    setTimeout(() => setSaveStatus(null), 3500);
-  };
-
-  const handleDeleteCourse = (courseId: string, title: string) => {
-    if (window.confirm(`Are you sure you want to delete course "${title}"? This action cannot be undone.`)) {
-      courseService.deleteCourse(courseId);
-      setSaveStatus(`Course "${title}" has been deleted.`);
-      loadData();
-      setTimeout(() => setSaveStatus(null), 3500);
-    }
+    setTimeout(() => setSaveStatus(null), 3000);
   };
 
   // Google Drive Scan & Import
@@ -158,7 +206,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
       return;
     }
 
-    // Append to existing or create new module
     const targetModuleId = course.modules[0]?.id || 1;
     const nextOrder = (course.modules[0]?.lessons.length || 0) + 1;
 
@@ -184,12 +231,100 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
     }
 
     courseService.updateCourse(course.id, { modules: updatedModules });
-    setImportStatus(`Successfully imported ${selected.length} lessons into "${course.title}".`);
+    setImportStatus(`Successfully imported ${newLessons.length} lessons into "${course.title}".`);
     loadData();
-    setTimeout(() => setImportStatus(null), 4000);
+    setTimeout(() => setImportStatus(null), 5000);
   };
 
-  // Brand Settings
+  // Manual Verify Payment Execution
+  const handleConfirmManualVerification = () => {
+    if (!selectedPaymentToVerify || !currentUser) return;
+
+    paymentService.manualVerifyPayment(
+      selectedPaymentToVerify.id,
+      currentUser.id,
+      currentUser.fullName,
+      verifyNotes.trim() || 'Verified via mobile money statement / cash voucher',
+      verifyTransactionId.trim() || undefined
+    );
+
+    setSelectedPaymentToVerify(null);
+    setVerifyNotes('');
+    setVerifyTransactionId('');
+    loadData();
+    setSaveStatus('Payment successfully verified and course access unlocked.');
+    setTimeout(() => setSaveStatus(null), 4000);
+  };
+
+  // Manual Access Grant Execution
+  const handleGrantManualAccessSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!grantStudentEmail.trim() || !currentUser) {
+      alert('Please enter a student email address.');
+      return;
+    }
+
+    const course = courses.find(c => c.id === grantCourseId);
+    if (!course) {
+      alert('Please select a valid course.');
+      return;
+    }
+
+    const safeGrantType = (grantType === 'payment' ? 'manual_complimentary' : grantType) as
+      | 'manual_complimentary'
+      | 'scholarship'
+      | 'special_enrollment';
+
+    paymentService.grantManualAccess({
+      studentId: `std-${Date.now().toString().slice(-6)}`,
+      studentName: grantStudentName.trim() || grantStudentEmail.split('@')[0],
+      studentEmail: grantStudentEmail.trim(),
+      courseId: course.id,
+      courseTitle: course.title,
+      grantType: safeGrantType,
+      adminId: currentUser.id,
+      adminName: currentUser.fullName,
+      notes: grantNotes.trim() || 'Granted via Admin Manual Access Control',
+      durationDays: grantDurationDays
+    });
+
+    setGrantStudentEmail('');
+    setGrantStudentName('');
+    setGrantNotes('');
+    loadData();
+    setSaveStatus(`Access to "${course.title}" granted successfully.`);
+    setTimeout(() => setSaveStatus(null), 4000);
+  };
+
+  // Revoke Access
+  const handleRevokeAccess = (grant: AccessGrantRecord) => {
+    if (!currentUser) return;
+    const reason = prompt(`Enter reason for revoking access for ${grant.studentName}:`, 'Course access expired / Administrative review');
+    if (!reason) return;
+
+    paymentService.revokeAccess(grant.id, currentUser.id, currentUser.fullName, reason);
+    loadData();
+    setSaveStatus(`Access revoked for ${grant.studentName}. Previous student progress is preserved.`);
+    setTimeout(() => setSaveStatus(null), 4000);
+  };
+
+  // Extend Access
+  const handleExtendAccess = (grant: AccessGrantRecord) => {
+    if (!currentUser) return;
+    paymentService.extendAccess(grant.id, 90, currentUser.id, currentUser.fullName);
+    loadData();
+    setSaveStatus(`Access extended by 90 days for ${grant.studentName}.`);
+    setTimeout(() => setSaveStatus(null), 4000);
+  };
+
+  // Save WhatsApp Config
+  const handleSaveWhatsAppConfig = () => {
+    whatsappService.saveConfig(waConfig);
+    setSaveStatus('WhatsApp configuration updated.');
+    setTimeout(() => setSaveStatus(null), 3000);
+  };
+
+  // Brand Management
   const handleSaveBrand = (e: React.FormEvent) => {
     e.preventDefault();
     saveBrandConfig(brandConfig);
@@ -216,34 +351,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
   const handleClearSignature = () => {
     setBrandConfig(prev => ({
       ...prev,
-      signatureImageUrl: '',
+      signatureImageUrl: undefined,
       isAuthenticSignatureSupplied: false
     }));
   };
 
   if (!isAuthorized) {
     return (
-      <div className="max-w-2xl mx-auto my-16 p-8 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-rose-200 dark:border-rose-900/50 text-center animate-in fade-in">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-rose-100 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 flex items-center justify-center text-rose-600 dark:text-rose-400">
-          <ShieldAlert className="w-8 h-8" />
+      <div className="flex-1 flex items-center justify-center p-8 bg-slate-900 text-slate-100">
+        <div className="max-w-md w-full bg-slate-950 border border-slate-800 rounded-3xl p-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-bold text-white">Institutional Staff Access Required</h2>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            The Administration Console is restricted to authenticated Elohim Academy faculty and administrators. Please log in with an authorized staff account.
+          </p>
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Restricted Administration Portal</h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 max-w-md mx-auto">
-          Access to this area requires an institutional <code className="font-semibold text-blue-600">admin</code> or <code className="font-semibold text-indigo-600">instructor</code> account.
-        </p>
-        <p className="text-xs text-slate-400 mt-4">
-          Current account role: <span className="font-mono font-semibold uppercase">{currentUser?.role || 'Guest'}</span>
-        </p>
       </div>
     );
   }
+
+  // Filtered Payments
+  const filteredPayments = payments.filter(p => {
+    if (paymentStatusFilter !== 'all' && p.status !== paymentStatusFilter) return false;
+    if (paymentSearch.trim()) {
+      const q = paymentSearch.toLowerCase();
+      return (
+        p.studentName.toLowerCase().includes(q) ||
+        p.studentEmail.toLowerCase().includes(q) ||
+        p.paymentReference.toLowerCase().includes(q) ||
+        p.courseTitle.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const totalRevenueTzs = payments
+    .filter(p => p.status === 'successful' || p.status === 'manually_verified')
+    .reduce((sum, p) => sum + p.amountTzs, 0);
 
   const allCerts = certificateService.getAllCertificates();
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-8 animate-in fade-in font-sans">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-8 text-white relative overflow-hidden shadow-lg border border-slate-800">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-8 text-white relative overflow-hidden shadow-2xl border border-slate-800">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -251,26 +404,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
                 <Lock className="w-3.5 h-3.5" />
                 Multi-Course LMS Master Control
               </span>
-              <span className="text-xs text-slate-400 font-mono">
-                v2.0 Enterprise
+              <span className="text-xs text-cyan-400 font-mono">
+                Admissions Desk: {OFFICIAL_WHATSAPP_PHONE}
               </span>
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight">Elohim Academy Administration</h1>
-            <p className="text-sm text-slate-300 mt-1">
-              Create and manage unlimited courses, Google Drive integrations, curriculum modules, cohorts, and institutional credentials.
+            <p className="text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
+              Comprehensive institutional management: Course catalog, mobile money payments, manual access control, WhatsApp automation, and academic credentials.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={handleOpenNewCourse}
-              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg transition"
+              className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg shadow-cyan-500/20 transition"
             >
               <Plus className="w-4 h-4" />
               <span>Create New Course</span>
             </button>
             <div className="hidden sm:flex items-center gap-2 bg-slate-800/80 px-3.5 py-2 rounded-xl border border-slate-700 text-xs">
-              <span className="text-slate-400">User:</span>
+              <span className="text-slate-400">Staff:</span>
               <span className="font-semibold text-blue-400">{currentUser?.fullName}</span>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-600/30 text-blue-300 border border-blue-500/30">
                 {currentUser?.role}
@@ -282,210 +435,668 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
 
       {/* Global Status Alert */}
       {saveStatus && (
-        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2 shadow-xs">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-xs text-emerald-300 flex items-center gap-2 shadow-xs">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
           <span className="font-medium">{saveStatus}</span>
         </div>
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 gap-4 text-xs font-semibold overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('courses')}
-          className={`pb-3 border-b-2 flex items-center gap-2 transition whitespace-nowrap ${
-            activeTab === 'courses'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
-          }`}
-        >
-          <BookOpen className="w-4 h-4" />
-          Course Catalog ({courses.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('drive')}
-          className={`pb-3 border-b-2 flex items-center gap-2 transition whitespace-nowrap ${
-            activeTab === 'drive'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
-          }`}
-        >
-          <FolderDown className="w-4 h-4" />
-          Google Drive Importer
-        </button>
-
-        <button
-          onClick={() => setActiveTab('analytics')}
-          className={`pb-3 border-b-2 flex items-center gap-2 transition whitespace-nowrap ${
-            activeTab === 'analytics'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4" />
-          Platform Analytics
-        </button>
-
-        <button
-          onClick={() => setActiveTab('students')}
-          className={`pb-3 border-b-2 flex items-center gap-2 transition whitespace-nowrap ${
-            activeTab === 'students'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          Enrolled Cohort ({users.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('certificates')}
-          className={`pb-3 border-b-2 flex items-center gap-2 transition whitespace-nowrap ${
-            activeTab === 'certificates'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
-          }`}
-        >
-          <Award className="w-4 h-4" />
-          Issued Credentials ({allCerts.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab('brand')}
-          className={`pb-3 border-b-2 flex items-center gap-2 transition whitespace-nowrap ${
-            activeTab === 'brand'
-              ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
-          }`}
-        >
-          <Settings className="w-4 h-4" />
-          Brand & Signatures
-        </button>
+      <div className="flex border-b border-slate-800 gap-4 text-xs font-semibold overflow-x-auto pb-1">
+        {[
+          { id: 'courses', label: `Courses (${courses.length})`, icon: BookOpen },
+          { id: 'payments', label: `Payments & Revenue`, icon: CreditCard },
+          { id: 'access', label: `Manual Access (${accessGrants.length})`, icon: UserCheck },
+          { id: 'whatsapp', label: `WhatsApp Desk`, icon: MessageSquare },
+          { id: 'drive', label: `Drive Importer`, icon: FolderDown },
+          { id: 'analytics', label: `Analytics`, icon: BarChart3 },
+          { id: 'students', label: `Cohort (${users.length})`, icon: Users },
+          { id: 'certificates', label: `Certificates (${allCerts.length})`, icon: Award },
+          { id: 'brand', label: `Institution Brand`, icon: Settings }
+        ].map(tab => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`pb-3 border-b-2 flex items-center gap-2 transition whitespace-nowrap px-1 ${
+                isActive
+                  ? 'border-cyan-400 text-cyan-400 font-bold'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* TAB 1: COURSE MANAGEMENT */}
+      {/* TAB 1: COURSES MANAGEMENT */}
       {activeTab === 'courses' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Institutional Course Catalog</h2>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Active Curriculum Directory</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Manage, publish, duplicate, or visually edit curriculum structures across all subjects.
+                Manage foundational Elohim Academy courses. No mock or sample demo courses are permitted.
               </p>
             </div>
             <button
               onClick={handleOpenNewCourse}
-              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-1.5 shadow-xs"
+              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition"
             >
               <Plus className="w-3.5 h-3.5" />
-              Scaffold New Course
+              <span>Add Course</span>
             </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {courses.map((course) => {
-              const totalLessons = course.modules.reduce((sum, m) => sum + m.lessons.length, 0);
+            {courses.map(course => (
+              <div
+                key={course.id}
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between overflow-hidden"
+              >
+                <div className="relative h-40 bg-slate-950 overflow-hidden">
+                  <img
+                    src={course.thumbnailUrl}
+                    alt={course.title}
+                    className="w-full h-full object-cover opacity-60"
+                  />
+                  <div className="absolute top-3 left-3 flex gap-2">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-950/80 text-cyan-400 border border-cyan-500/30">
+                      {course.category}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${course.isFree ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300'}`}>
+                      {course.isFree ? 'FREE' : `TZS ${(course.priceTzs || 65000).toLocaleString()}`}
+                    </span>
+                  </div>
+                </div>
 
-              return (
-                <div
-                  key={course.id}
-                  className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs hover:border-blue-500/40 transition flex flex-col justify-between"
-                >
-                  <div>
-                    {/* Course Card Header Image */}
-                    <div className="relative aspect-video bg-slate-950 overflow-hidden">
-                      <img
-                        src={course.thumbnailUrl}
-                        alt={course.title}
-                        className="w-full h-full object-cover opacity-90"
-                      />
-                      <div className="absolute top-2 left-2 flex gap-1.5">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-600 text-white shadow-xs">
-                          {course.category}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                          course.status === 'published'
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-amber-600 text-white'
-                        }`}>
-                          {course.status}
-                        </span>
-                      </div>
-                      <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-black/80 text-white text-[10px] font-mono rounded">
-                        {course.estimatedDuration}
-                      </div>
-                    </div>
-
-                    {/* Content Details */}
-                    <div className="p-5 space-y-2">
-                      <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 line-clamp-1">
-                        {course.title}
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-                        {course.description}
-                      </p>
-                      <div className="pt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono border-t border-slate-100 dark:border-slate-800">
-                        <span>{course.modules.length} Modules • {totalLessons} Lessons</span>
-                        <span>{course.enrollmentCount || 0} Students</span>
-                      </div>
-                    </div>
+                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-2">
+                      {course.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                      {course.subtitle || course.description}
+                    </p>
                   </div>
 
-                  {/* Actions Bar */}
-                  <div className="p-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 text-xs">
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => handleEditCourse(course)}
-                        className="px-2.5 py-1 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 font-semibold text-[11px]"
-                      >
-                        Edit Builder
-                      </button>
-                      <button
-                        onClick={() => handleDuplicateCourse(course.id)}
-                        className="p-1 rounded text-slate-400 hover:text-slate-600"
-                        title="Duplicate Course"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleTogglePublish(course)}
-                        className={`px-2 py-1 rounded text-[11px] font-medium ${
-                          course.status === 'published'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
-                        }`}
-                      >
-                        {course.status === 'published' ? 'Unpublish' : 'Publish'}
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-1">
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                    <span className="text-slate-500">{course.modules.length} Modules</span>
+                    <div className="flex items-center gap-2">
                       {onOpenCourse && (
                         <button
                           onClick={() => onOpenCourse(course.id)}
-                          className="p-1 text-slate-400 hover:text-blue-600"
-                          title="View Course as Student"
+                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 flex items-center gap-1"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" />
+                          <Play className="w-3 h-3" />
+                          <span>View</span>
                         </button>
                       )}
                       <button
-                        onClick={() => handleDeleteCourse(course.id, course.title)}
-                        className="p-1 text-slate-400 hover:text-rose-600"
-                        title="Delete Course"
+                        onClick={() => handleEditCourse(course)}
+                        className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        Edit
                       </button>
+                      <button
+                        onClick={() => handleTogglePublish(course)}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg ${
+                          course.status === 'published'
+                            ? 'bg-amber-500/20 text-amber-300'
+                            : 'bg-emerald-500/20 text-emerald-300'
+                        }`}
+                      >
+                        {course.status === 'published' ? 'Archive' : 'Publish'}
+                      </button>
+                      {course.id !== 'course-net-01' && course.id !== 'course-cyber-net-02' && (
+                        <button
+                          onClick={() => handleDeleteCourse(course.id)}
+                          className="p-1 rounded text-rose-400 hover:bg-rose-500/20"
+                          title="Delete Course"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {/* TAB 2: GOOGLE DRIVE IMPORTER */}
+      {/* TAB 2: PAYMENTS & MOBILE MONEY MANAGEMENT */}
+      {activeTab === 'payments' && (
+        <div className="space-y-6">
+          {/* Revenue KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 shadow-xl space-y-1">
+              <span className="text-xs text-slate-400 font-medium">Total Verified Revenue</span>
+              <div className="text-2xl font-black text-cyan-400 font-mono">
+                TZS {totalRevenueTzs.toLocaleString()}
+              </div>
+              <span className="text-[11px] text-slate-500">M-Pesa, Mixx, Airtel, HaloPesa & Cash</span>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 shadow-xl space-y-1">
+              <span className="text-xs text-slate-400 font-medium">Total Transactions</span>
+              <div className="text-2xl font-black text-white font-mono">{payments.length}</div>
+              <span className="text-[11px] text-emerald-400">
+                {payments.filter(p => p.status === 'successful' || p.status === 'manually_verified').length} successful unlocks
+              </span>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 shadow-xl space-y-1">
+              <span className="text-xs text-slate-400 font-medium">Pending Verifications</span>
+              <div className="text-2xl font-black text-amber-400 font-mono">
+                {payments.filter(p => p.status === 'pending').length}
+              </div>
+              <span className="text-[11px] text-amber-400/80">Awaiting SMS or bank confirmation</span>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 shadow-xl space-y-1">
+              <span className="text-xs text-slate-400 font-medium">Channels Supported</span>
+              <div className="text-xs font-bold text-slate-300 pt-1 space-y-0.5">
+                {Object.values(TANZANIA_PAYMENT_CHANNELS).map(ch => (
+                  <div key={ch.id} className="flex justify-between text-[11px]">
+                    <span className="text-slate-400">{ch.shortName}:</span>
+                    <span className="text-cyan-400 font-mono">{ch.paybillNumber}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Payment List & Filters */}
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  value={paymentSearch}
+                  onChange={(e) => setPaymentSearch(e.target.value)}
+                  placeholder="Search by student name, email, reference, or course..."
+                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <select
+                  value={paymentStatusFilter}
+                  onChange={(e) => setPaymentStatusFilter(e.target.value)}
+                  className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="successful">Successful</option>
+                  <option value="manually_verified">Manually Verified</option>
+                  <option value="failed">Failed</option>
+                </select>
+
+                <button
+                  onClick={loadData}
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 flex items-center gap-1.5 transition"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Refresh</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-300">
+                <thead className="bg-slate-900/80 text-[11px] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th className="p-3">Ref & Date</th>
+                    <th className="p-3">Student</th>
+                    <th className="p-3">Course</th>
+                    <th className="p-3">Amount</th>
+                    <th className="p-3">Channel</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80 font-sans">
+                  {filteredPayments.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-8 text-center text-slate-500">
+                        No payment records matching the selected criteria.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredPayments.map(p => (
+                      <tr key={p.id} className="hover:bg-slate-900/50 transition">
+                        <td className="p-3 font-mono">
+                          <div className="text-white font-bold">{p.paymentReference}</div>
+                          <div className="text-[10px] text-slate-500">{new Date(p.createdAt).toLocaleDateString()}</div>
+                        </td>
+                        <td className="p-3">
+                          <div className="font-semibold text-white">{p.studentName}</div>
+                          <div className="text-[10px] text-slate-400">{p.studentEmail}</div>
+                        </td>
+                        <td className="p-3 font-medium text-slate-200">{p.courseTitle}</td>
+                        <td className="p-3 font-mono font-bold text-cyan-300">
+                          TZS {p.amountTzs.toLocaleString()}
+                        </td>
+                        <td className="p-3 text-[11px] capitalize">{p.paymentMethod.replace('_', ' ')}</td>
+                        <td className="p-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            p.status === 'successful' || p.status === 'manually_verified'
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              : p.status === 'pending'
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                              : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                          }`}>
+                            {p.status}
+                          </span>
+                        </td>
+                        <td className="p-3">
+                          {p.status === 'pending' && (
+                            <button
+                              onClick={() => {
+                                setSelectedPaymentToVerify(p);
+                                setVerifyNotes('');
+                                setVerifyTransactionId('');
+                              }}
+                              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20"
+                            >
+                              Verify & Unlock
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: MANUAL ACCESS CONTROL */}
+      {activeTab === 'access' && (
+        <div className="space-y-6">
+          {/* Grant Access Form */}
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold uppercase tracking-wider">
+              <UserCheck className="w-4 h-4" />
+              <span>Grant Manual Course Access (Complimentary, Scholarship, Special Enrollment)</span>
+            </div>
+
+            <form onSubmit={handleGrantManualAccessSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Student Email:</label>
+                <input
+                  type="email"
+                  required
+                  value={grantStudentEmail}
+                  onChange={(e) => setGrantStudentEmail(e.target.value)}
+                  placeholder="student@example.com"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Student Full Name:</label>
+                <input
+                  type="text"
+                  value={grantStudentName}
+                  onChange={(e) => setGrantStudentName(e.target.value)}
+                  placeholder="e.g. Amani Mwangi"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Target Course:</label>
+                <select
+                  value={grantCourseId}
+                  onChange={(e) => setGrantCourseId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                >
+                  {courses.map(c => (
+                    <option key={c.id} value={c.id}>{c.title}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Grant Type:</label>
+                <select
+                  value={grantType}
+                  onChange={(e) => setGrantType(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                >
+                  <option value="manual_complimentary">Complimentary Access</option>
+                  <option value="scholarship">Full Scholarship</option>
+                  <option value="special_enrollment">Special Cohort</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Internal Notes & Justification:</label>
+                <input
+                  type="text"
+                  value={grantNotes}
+                  onChange={(e) => setGrantNotes(e.target.value)}
+                  placeholder="e.g. Awarded academic scholarship for top performance in high school"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Duration (Days):</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="1095"
+                  value={grantDurationDays}
+                  onChange={(e) => setGrantDurationDays(Number(e.target.value) || 365)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+              </div>
+
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  className="w-full py-2 px-4 rounded-xl font-bold text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition shadow-md shadow-cyan-500/20"
+                >
+                  Grant Course Access
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Active Grants Table */}
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl space-y-2 p-6">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <span>Active Course Access Grants ({accessGrants.length})</span>
+            </h3>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-300">
+                <thead className="bg-slate-900/80 text-[11px] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th className="p-3">Student</th>
+                    <th className="p-3">Course</th>
+                    <th className="p-3">Type</th>
+                    <th className="p-3">Granted By</th>
+                    <th className="p-3">Expires</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  {accessGrants.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-6 text-center text-slate-500">
+                        No manual access grants recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    accessGrants.map(grant => (
+                      <tr key={grant.id} className="hover:bg-slate-900/50">
+                        <td className="p-3">
+                          <div className="font-bold text-white">{grant.studentName}</div>
+                          <div className="text-[10px] text-slate-400">{grant.studentEmail}</div>
+                        </td>
+                        <td className="p-3 font-medium text-slate-200">{grant.courseTitle}</td>
+                        <td className="p-3 capitalize">{grant.grantType.replace('_', ' ')}</td>
+                        <td className="p-3 text-slate-400">{grant.grantedBy}</td>
+                        <td className="p-3 font-mono text-[10px]">
+                          {grant.expiresAt ? new Date(grant.expiresAt).toLocaleDateString() : 'Lifetime'}
+                        </td>
+                        <td className="p-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            grant.status === 'active'
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                          }`}>
+                            {grant.status}
+                          </span>
+                        </td>
+                        <td className="p-3">
+                          {grant.status === 'active' && (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                onClick={() => handleExtendAccess(grant)}
+                                className="px-2 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 text-[10px] font-semibold"
+                                title="Extend by 90 days"
+                              >
+                                +90 Days
+                              </button>
+                              <button
+                                onClick={() => handleRevokeAccess(grant)}
+                                className="px-2 py-1 rounded bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[10px] font-semibold border border-rose-500/30"
+                                title="Revoke access immediately (progress preserved)"
+                              >
+                                Revoke
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Audit Logs */}
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-3">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <FileText className="w-4 h-4 text-cyan-400" />
+              <span>Access & Payment Audit Logs ({auditLogs.length})</span>
+            </h3>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-300">
+                <thead className="bg-slate-900/80 text-[11px] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th className="p-3">Timestamp</th>
+                    <th className="p-3">Staff Operator</th>
+                    <th className="p-3">Action</th>
+                    <th className="p-3">Target Details</th>
+                    <th className="p-3">Reason / Justification</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  {auditLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-6 text-center text-slate-500">
+                        No administrative actions recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    auditLogs.map(log => (
+                      <tr key={log.id} className="hover:bg-slate-900/50">
+                        <td className="p-3 text-[11px] text-slate-500 whitespace-nowrap">
+                          {new Date(log.timestamp).toLocaleString()}
+                        </td>
+                        <td className="p-3 font-semibold text-white">{log.adminName}</td>
+                        <td className="p-3 font-mono text-[11px] text-cyan-400 uppercase">{log.action}</td>
+                        <td className="p-3 text-slate-300">
+                          {log.targetCourseTitle && <div>Course: {log.targetCourseTitle}</div>}
+                          {log.targetStudentName && <div className="text-[10px] text-slate-400">{log.targetStudentName}</div>}
+                        </td>
+                        <td className="p-3 text-slate-400 italic text-[11px]">{log.reason || log.details}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: WHATSAPP DESK & AUTOMATION */}
+      {activeTab === 'whatsapp' && (
+        <div className="space-y-6">
+          {/* Official WhatsApp Card */}
+          <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 border border-emerald-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-2xl">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-emerald-500/30">
+                <MessageSquare className="w-7 h-7" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-bold text-white">Official Elohim Academy WhatsApp</h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                    Live
+                  </span>
+                </div>
+                <div className="text-sm font-mono text-emerald-400 font-bold">{OFFICIAL_WHATSAPP_PHONE}</div>
+                <div className="text-xs text-slate-400 mt-1">
+                  Click-to-chat links are pre-configured to generate customized messages with verified student and course enrollment references.
+                </div>
+              </div>
+            </div>
+
+            <a
+              href={OFFICIAL_WHATSAPP_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg transition"
+            >
+              <span>Test Chat Link</span>
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
+
+          {/* Meta Cloud API Settings (Lowest Cost / Optional) */}
+          <div className="p-6 rounded-3xl bg-slate-950 border border-slate-800 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-white">Meta WhatsApp Business Cloud API Settings</h3>
+                <p className="text-xs text-slate-400">
+                  Optional direct server-to-server messaging via Meta Graph API. If disabled or unconfigured, the LMS automatically operates in 100% FREE wa.me direct chat mode.
+                </p>
+              </div>
+
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={waConfig.isApiEnabled}
+                  onChange={(e) => setWaConfig({ ...waConfig, isApiEnabled: e.target.checked })}
+                  className="rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500"
+                />
+                <span className="text-xs font-bold text-slate-300">Enable Cloud API</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Phone Number ID:</label>
+                <input
+                  type="text"
+                  value={waConfig.businessPhoneId || ''}
+                  onChange={(e) => setWaConfig({ ...waConfig, businessPhoneId: e.target.value })}
+                  placeholder="e.g. 1049283749283"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">WhatsApp Business Account ID (WABA):</label>
+                <input
+                  type="text"
+                  value={waConfig.wabaId || ''}
+                  onChange={(e) => setWaConfig({ ...waConfig, wabaId: e.target.value })}
+                  placeholder="e.g. 948372648392"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Permanent System User Access Token:</label>
+                <input
+                  type="password"
+                  value={waConfig.accessToken || ''}
+                  onChange={(e) => setWaConfig({ ...waConfig, accessToken: e.target.value })}
+                  placeholder="EAAB..."
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                onClick={handleSaveWhatsAppConfig}
+                className="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition shadow-md shadow-cyan-500/20"
+              >
+                Save WhatsApp Configuration
+              </button>
+            </div>
+          </div>
+
+          {/* Delivery Logs */}
+          <div className="p-6 rounded-3xl bg-slate-950 border border-slate-800 space-y-3 shadow-2xl">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Clock className="w-4 h-4 text-emerald-400" />
+              <span>WhatsApp Notification Dispatch Logs ({waLogs.length})</span>
+            </h3>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-300">
+                <thead className="bg-slate-900/80 text-[11px] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th className="p-3">Timestamp</th>
+                    <th className="p-3">Recipient</th>
+                    <th className="p-3">Event Type</th>
+                    <th className="p-3">Channel</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Message Preview</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  {waLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-6 text-center text-slate-500">
+                        No WhatsApp notifications dispatched yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    waLogs.map(log => (
+                      <tr key={log.id} className="hover:bg-slate-900/50">
+                        <td className="p-3 text-[11px] text-slate-500 whitespace-nowrap">
+                          {new Date(log.timestamp).toLocaleTimeString()}
+                        </td>
+                        <td className="p-3">
+                          <div className="font-bold text-white">{log.recipientName}</div>
+                          <div className="text-[10px] text-emerald-400 font-mono">{log.recipientPhone}</div>
+                        </td>
+                        <td className="p-3 capitalize">{log.eventType.replace('_', ' ')}</td>
+                        <td className="p-3 font-mono text-[10px]">
+                          {log.channel === 'cloud_api' ? 'Meta Cloud API' : 'wa.me Direct Link'}
+                        </td>
+                        <td className="p-3">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                            {log.status}
+                          </span>
+                        </td>
+                        <td className="p-3 text-[11px] text-slate-400 truncate max-w-xs">{log.messageBody}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: GOOGLE DRIVE IMPORTER */}
       {activeTab === 'drive' && (
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-xs">
           <div>
@@ -500,7 +1111,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
             </p>
           </div>
 
-          {/* Input Box */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1 relative">
               <input
@@ -537,7 +1147,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
             </div>
           )}
 
-          {/* Discovered Items Table */}
           {discoveredItems.length > 0 && (
             <div className="space-y-4 pt-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
@@ -643,7 +1252,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
         </div>
       )}
 
-      {/* TAB 3: PLATFORM ANALYTICS */}
+      {/* TAB 6: PLATFORM ANALYTICS */}
       {activeTab === 'analytics' && stats && (
         <div className="space-y-6">
           <div>
@@ -697,7 +1306,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
         </div>
       )}
 
-      {/* TAB 4: ENROLLED COHORT ROSTER */}
+      {/* TAB 7: ENROLLED COHORT ROSTER */}
       {activeTab === 'students' && (
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
           <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
@@ -770,7 +1379,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
         </div>
       )}
 
-      {/* TAB 5: ISSUED CERTIFICATES */}
+      {/* TAB 8: ISSUED CERTIFICATES */}
       {activeTab === 'certificates' && (
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
           <div className="p-6 border-b border-slate-200 dark:border-slate-800">
@@ -839,7 +1448,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
         </div>
       )}
 
-      {/* TAB 6: BRAND ASSETS & SIGNATURE CONFIGURATION */}
+      {/* TAB 9: BRAND ASSETS & SIGNATURE CONFIGURATION */}
       {activeTab === 'brand' && (
         <form onSubmit={handleSaveBrand} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-xs">
           <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
@@ -971,7 +1580,70 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
         </form>
       )}
 
-      {/* Visual Course Builder Modal */}
+      {/* Manual Verify Modal */}
+      {selectedPaymentToVerify && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-cyan-400" />
+                <span>Verify Payment & Grant Access</span>
+              </h3>
+              <button onClick={() => setSelectedPaymentToVerify(null)} className="text-slate-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-900 text-xs space-y-1">
+              <div>Student: <strong className="text-white">{selectedPaymentToVerify.studentName}</strong></div>
+              <div>Reference: <strong className="text-cyan-300 font-mono">{selectedPaymentToVerify.paymentReference}</strong></div>
+              <div>Course: <span className="text-slate-300">{selectedPaymentToVerify.courseTitle}</span></div>
+              <div>Amount: <strong className="text-white font-mono">TZS {selectedPaymentToVerify.amountTzs.toLocaleString()}</strong></div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                Provider Transaction ID (e.g. M-Pesa SMS Code):
+              </label>
+              <input
+                type="text"
+                value={verifyTransactionId}
+                onChange={(e) => setVerifyTransactionId(e.target.value)}
+                placeholder="e.g. 9KD8201PQ"
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono uppercase"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">Verification Notes:</label>
+              <textarea
+                value={verifyNotes}
+                onChange={(e) => setVerifyNotes(e.target.value)}
+                placeholder="Verified against bank statement / admissions voucher..."
+                rows={2}
+                className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white resize-none"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                onClick={() => setSelectedPaymentToVerify(null)}
+                className="flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmManualVerification}
+                className="flex-1 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950"
+              >
+                Confirm Verification
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Course Builder Modal */}
       {builderOpen && (
         <CourseBuilderModal
           isOpen={builderOpen}
