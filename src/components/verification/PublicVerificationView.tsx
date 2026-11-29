@@ -33,8 +33,6 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
     setCertificate(result);
   };
 
-  const sampleCertId = 'EA-NET-2026-8891';
-
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       {/* Top back button if within LMS */}

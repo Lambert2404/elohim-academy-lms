@@ -39,7 +39,9 @@ function getStoredCertificates(): IssuedCertificate[] {
           updated = true;
         }
       });
-      saveCertificates(parsed);
+      if (updated || parsed.length > 0) {
+        saveCertificates(parsed);
+      }
       return parsed;
     }
   } catch (e) {
