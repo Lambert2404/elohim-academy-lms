@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { allModules } from '../../data/modulesData';
 import { allLabs } from '../../data/labsData';
 import { courseService } from '../../services/courseService';
+import { useTranslation } from '../../i18n/LanguageContext';
 import type { UserProgressState } from '../../types/user';
 import type { UserProfile } from '../../types/auth';
 import {
@@ -64,6 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isOpenMobile = false,
   onCloseMobile
 }) => {
+  const { t } = useTranslation();
   const [modulesExpanded, setModulesExpanded] = useState(true);
   const [labsExpanded, setLabsExpanded] = useState(false);
   const [isCourseSelectorOpen, setIsCourseSelectorOpen] = useState(false);
@@ -113,7 +115,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 ELOHIM ACADEMY
               </h1>
               <p className="text-[10px] text-cyan-400 font-medium truncate">
-                Online Learning Platform
+                {t('app_subtitle')}
               </p>
             </div>
           </div>
@@ -133,14 +135,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
               <GraduationCap className="w-3 h-3 text-cyan-400" />
-              Active Course
+              {t('active_course')}
             </span>
             {onSelectCourse && (
               <button
                 onClick={() => setIsCourseSelectorOpen(!isCourseSelectorOpen)}
                 className="text-[10px] text-cyan-400 hover:text-cyan-300 font-semibold"
               >
-                {isCourseSelectorOpen ? 'Close' : 'Switch'}
+                {isCourseSelectorOpen ? t('btn_close') : t('btn_switch')}
               </button>
             )}
           </div>
@@ -164,7 +166,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {isCourseSelectorOpen && onSelectCourse && (
             <div className="absolute top-full left-3 right-3 z-50 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-2 space-y-1 animate-in fade-in zoom-in-95 duration-150">
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
-                Your Enrolled Courses
+                {t('enrolled_courses')}
               </div>
               {enrolledCourses.map(c => {
                 if (!c) return null;
@@ -200,7 +202,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="w-full text-center py-1.5 rounded-lg text-xs font-semibold text-cyan-400 hover:bg-cyan-500/10 transition flex items-center justify-center gap-1.5"
                 >
                   <Compass className="w-3.5 h-3.5" />
-                  <span>Browse Full Course Catalog</span>
+                  <span>{t('browse_catalog')}</span>
                 </button>
               </div>
             </div>
@@ -219,7 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <LayoutDashboard className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Student Dashboard</span>
+            <span>{t('nav_dashboard')}</span>
           </button>
 
           {/* Course Catalog Link */}
@@ -232,7 +234,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <Compass className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Course Catalog</span>
+            <span>{t('nav_catalog')}</span>
           </button>
 
           {/* Interactive Video Studio */}
@@ -245,7 +247,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <Video className="w-4 h-4 text-indigo-400 shrink-0" />
-            <span>Interactive Videos (Google Drive)</span>
+            <span>{t('nav_videos')}</span>
           </button>
 
           {/* Learning Resource Library */}
@@ -258,7 +260,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <FileText className="w-4 h-4 text-blue-400 shrink-0" />
-            <span>Resource Library</span>
+            <span>{t('nav_resources')}</span>
           </button>
 
           {/* Network Simulator Link */}
@@ -271,7 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <Network className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Network Simulator (Sandbox)</span>
+            <span>{t('nav_simulator')}</span>
           </button>
 
           {/* Modules Collapsible Section */}
@@ -284,8 +286,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
                 <span>
                   {activeCourseId === 'course-net-01'
-                    ? 'Curriculum (17 Modules)'
-                    : `Curriculum (${activeCourse?.modules?.length || 0} Modules)`}
+                    ? `${t('nav_curriculum')} (17 ${t('course_modules_count')})`
+                    : `${t('nav_curriculum')} (${activeCourse?.modules?.length || 0} ${t('course_modules_count')})`}
                 </span>
               </div>
               {modulesExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
@@ -358,7 +360,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <FlaskConical className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Guided Labs (13 Labs)</span>
+                  <span>{t('nav_labs')} (13 Labs)</span>
                 </div>
                 {labsExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
               </button>
@@ -408,7 +410,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <div className="flex items-center gap-3">
                 <Award className="w-4 h-4 text-amber-400" />
-                <span>Final Examination</span>
+                <span>{t('nav_exam')}</span>
               </div>
               {progress.finalExam?.passed && (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -427,7 +429,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Verify Credential</span>
+              <span>{t('nav_verify')}</span>
             </button>
           </div>
 
@@ -444,7 +446,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <div className="flex items-center gap-3">
                   <Lock className="w-4 h-4 text-purple-400" />
-                  <span>Admin Console</span>
+                  <span>{t('nav_admin')}</span>
                 </div>
                 <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-purple-900/60 text-purple-300 border border-purple-700/60">
                   {currentUser?.role}
@@ -479,7 +481,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-full py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-xs"
             >
               <LogIn className="w-3.5 h-3.5" />
-              Sign In / Register
+              {t('btn_signin_register')}
             </button>
           )}
         </div>

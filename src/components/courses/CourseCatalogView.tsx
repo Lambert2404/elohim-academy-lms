@@ -5,6 +5,7 @@ import { courseService } from '../../services/courseService';
 import { paymentService } from '../../services/paymentService';
 import { OFFICIAL_WHATSAPP_PHONE } from '../../services/whatsappService';
 import { CheckoutModal } from '../payment/CheckoutModal';
+import { useTranslation } from '../../i18n/LanguageContext';
 import {
   Search,
   BookOpen,
@@ -38,6 +39,7 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
   onOpenAuth,
   onSelectCourse
 }) => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CourseCategory | 'all'>('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState<CourseDifficulty | 'all'>('all');
@@ -144,13 +146,13 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
         <div className="relative z-10 max-w-3xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold tracking-wide">
             <Sparkles className="w-3.5 h-3.5" />
-            ELOHIM ACADEMY ADMISSIONS & LEARNING
+            <span>{t('catalog_badge')}</span>
           </div>
           <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
-            Explore Professional Engineering, Networking & Cybersecurity Courses
+            {t('catalog_title')}
           </h1>
           <p className="text-slate-300 text-sm lg:text-base leading-relaxed">
-            Gain verified technical mastery. Seamlessly switch between courses, track independent module progress, stream synchronized Google Drive lectures, pay securely via Tanzania Mobile Money, and graduate with verifiable digital credentials.
+            {t('catalog_subtitle')}
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-400">
@@ -164,7 +166,7 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
             </div>
             <div className="flex items-center gap-1.5">
               <Phone className="w-4 h-4 text-amber-400" />
-              <span>WhatsApp Support ({OFFICIAL_WHATSAPP_PHONE})</span>
+              <span>WhatsApp: {OFFICIAL_WHATSAPP_PHONE}</span>
             </div>
             {!currentUser && (
               <button
@@ -172,7 +174,7 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                 className="inline-flex items-center gap-1.5 text-cyan-400 hover:text-cyan-300 font-semibold underline underline-offset-4"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Sign in for multi-device sync</span>
+                <span>{t('btn_signin')}</span>
               </button>
             )}
           </div>
@@ -189,7 +191,7 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search courses, technologies, instructors..."
+              placeholder={t('search_placeholder')}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition"
             />
             {searchQuery && (
@@ -412,16 +414,16 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                       {hasAccess && isEnrolled ? (
                         <>
                           <PlayCircle className="w-3.5 h-3.5" />
-                          <span>Continue</span>
+                          <span>{t('course_continue')}</span>
                         </>
                       ) : course.accessType === 'paid' ? (
                         <>
                           <Lock className="w-3.5 h-3.5" />
-                          <span>Enroll (TZS {priceTzs.toLocaleString()})</span>
+                          <span>{t('course_enroll_now')} (TZS {priceTzs.toLocaleString()})</span>
                         </>
                       ) : (
                         <>
-                          <span>Enroll Free</span>
+                          <span>{t('course_enroll_now')}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </>
                       )}

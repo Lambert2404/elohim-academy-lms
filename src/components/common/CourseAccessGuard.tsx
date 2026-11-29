@@ -3,6 +3,7 @@ import type { Course } from '../../types/course';
 import type { UserProfile } from '../../types/auth';
 import { paymentService } from '../../services/paymentService';
 import { whatsappService } from '../../services/whatsappService';
+import { useTranslation } from '../../i18n/LanguageContext';
 import {
   Lock,
   ShieldAlert,
@@ -28,6 +29,7 @@ export const CourseAccessGuard: React.FC<CourseAccessGuardProps> = ({
   onOpenAuth,
   children
 }) => {
+  const { t } = useTranslation();
   const userId = currentUser ? currentUser.id : 'guest-student';
   const hasAccess = paymentService.hasCourseAccess(userId, course.id, course.accessType);
 
@@ -62,10 +64,10 @@ export const CourseAccessGuard: React.FC<CourseAccessGuardProps> = ({
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
               <ShieldAlert className="w-3.5 h-3.5" />
-              Verified Enrollment Required
+              {t('guard_badge')}
             </div>
             <h2 className="text-xl lg:text-2xl font-black text-white">
-              Course Access Locked
+              {t('guard_title')}
             </h2>
           </div>
         </div>
@@ -121,7 +123,7 @@ export const CourseAccessGuard: React.FC<CourseAccessGuardProps> = ({
             className="w-full py-3.5 px-6 rounded-2xl font-bold text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
           >
             <Sparkles className="w-4 h-4" />
-            <span>Enroll Now & Unlock Access (TZS {priceTzs.toLocaleString()})</span>
+            <span>{t('guard_enroll_btn')} (TZS {priceTzs.toLocaleString()})</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
@@ -131,7 +133,7 @@ export const CourseAccessGuard: React.FC<CourseAccessGuardProps> = ({
               className="py-2.5 px-4 rounded-xl font-semibold text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 transition flex items-center justify-center gap-2"
             >
               <MessageSquare className="w-4 h-4 text-emerald-400" />
-              <span>WhatsApp Inquiries (+255789418753)</span>
+              <span>{t('guard_whatsapp_btn')}</span>
               <ExternalLink className="w-3 h-3" />
             </button>
 
@@ -140,7 +142,7 @@ export const CourseAccessGuard: React.FC<CourseAccessGuardProps> = ({
                 onClick={onOpenAuth}
                 className="py-2.5 px-4 rounded-xl font-semibold text-xs bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition"
               >
-                Sign In to Restore Existing Purchase
+                {t('guard_signin_btn')}
               </button>
             )}
           </div>
