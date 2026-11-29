@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import type { FinalExamResult } from '../../types/user';
-import { Award, CheckCircle2, Printer, X, ShieldCheck, QrCode } from 'lucide-react';
+import { Award, CheckCircle2, Printer, X, ShieldCheck, QrCode, Download, Loader2 } from 'lucide-react';
 import { getBrandConfig } from '../../config/brandConfig';
 import { certificateService, getAppVerificationUrl } from '../../services/certificateService';
 import type { IssuedCertificate } from '../../types/brand';
@@ -21,6 +21,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   const certRef = useRef<HTMLDivElement>(null);
   const brand = getBrandConfig();
   const [issuedCert, setIssuedCert] = useState<IssuedCertificate | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
     // Automatically issue and register in central credential registry
@@ -38,6 +39,28 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
 
   const activeCertId = issuedCert ? issuedCert.certificateId : (result.certificateId || `EA-NET-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
 
+  const handleDownload = async () => {
+    const certToDownload: IssuedCertificate = issuedCert || {
+      certificateId: activeCertId,
+      studentId,
+      studentName: result.studentName,
+      courseTitle: 'Networking Basics – From Zero to Practical Networking',
+      completionDate: result.completedAt || new Date().toISOString().split('T')[0],
+      score: result.percentage,
+      status: 'valid',
+      verificationUrl: getAppVerificationUrl(activeCertId),
+      founderName: brand.founderName,
+      founderDesignation: brand.founderDesignation
+    };
+
+    setIsDownloading(true);
+    try {
+      await certificateService.downloadCertificateImage(certToDownload);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
       <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col my-6">
@@ -48,28 +71,45 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             <span>{brand.academyName} Official Credential</span>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={handleDownload}
+              disabled={isDownloading}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs rounded-lg font-bold transition shadow-sm"
+            >
+              {isDownloading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Generating...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Certificate (.PNG)</span>
+                </>
+              )}
+            </button>
             {onOpenVerify && (
               <button
                 onClick={() => {
                   onClose();
                   onOpenVerify(activeCertId);
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 text-xs rounded-lg font-medium transition border border-blue-500/30"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 text-xs rounded-lg font-medium transition border border-blue-500/30"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Public Registry Check
+                Public Registry
               </button>
             )}
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg font-medium transition"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg font-medium transition"
             >
               <Printer className="w-3.5 h-3.5" />
-              Print / Save PDF
+              Print / PDF
             </button>
             <button
               onClick={onClose}
-              className="p-1 rounded text-slate-400 hover:text-white transition"
+              className="p-1 rounded text-slate-400 hover:text-white transition ml-2"
             >
               <X className="w-5 h-5" />
             </button>
@@ -79,6 +119,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
         {/* Certificate Canvas */}
         <div className="p-8 bg-slate-950 flex items-center justify-center">
           <div
+            id="printable-certificate"
             ref={certRef}
             className="w-full max-w-3xl bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 border-4 border-cyan-500/40 rounded-2xl p-10 text-center relative shadow-2xl overflow-hidden"
           >

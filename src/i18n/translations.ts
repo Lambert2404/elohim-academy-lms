@@ -111,6 +111,9 @@ export const translations = {
     verify_date: 'Issued Date:',
     verify_score: 'Academic Score:',
     verify_not_found: 'No certificate was found matching the entered reference ID.',
+    cert_download_btn: 'Download Certificate (.PNG)',
+    cert_print_btn: 'Print / Save PDF',
+    cert_view_btn: 'View Certificate',
 
     // Student Dashboard & Learning Continuity
     dash_welcome: 'Welcome back,',
@@ -257,6 +260,9 @@ export const translations = {
     verify_date: 'Tarehe ya Kutunukiwa:',
     verify_score: 'Alama za Ufaulu:',
     verify_not_found: 'Hakuna cheti kilichopatikana chenye namba ya kumbukumbu uliyoweka.',
+    cert_download_btn: 'Pakua Cheti (.PNG)',
+    cert_print_btn: 'Chapisha / Hifadhi PDF',
+    cert_view_btn: 'Tazama Cheti',
 
     // Student Dashboard & Learning Continuity
     dash_welcome: 'Karibu tena,',

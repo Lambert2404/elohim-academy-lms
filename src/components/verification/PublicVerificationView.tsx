@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, ShieldCheck, AlertCircle, CheckCircle, Award, Calendar, School, ArrowLeft } from 'lucide-react';
+import { Search, ShieldCheck, AlertCircle, CheckCircle, Award, Calendar, School, ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { certificateService } from '../../services/certificateService';
 import type { IssuedCertificate } from '../../types/brand';
 import { getBrandConfig } from '../../config/brandConfig';
@@ -16,6 +16,7 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
   const [searchQuery, setSearchQuery] = useState(initialCertId);
   const [certificate, setCertificate] = useState<IssuedCertificate | null>(null);
   const [searched, setSearched] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const brand = getBrandConfig();
 
   useEffect(() => {
@@ -163,14 +164,35 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
                   </div>
 
                   {/* Signatory Details */}
-                  <div className="pt-6 border-t border-emerald-200 dark:border-emerald-800/50 flex flex-wrap items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+                  <div className="pt-6 border-t border-emerald-200 dark:border-emerald-800/50 flex flex-wrap items-center justify-between text-xs text-slate-600 dark:text-slate-400 gap-4">
                     <div className="flex items-center gap-2">
                       <School className="w-4 h-4 text-slate-400" />
                       <span>{certificate.founderName} — {certificate.founderDesignation}</span>
                     </div>
-                    <div className="text-slate-400 italic">
-                      Academic Integrity Verified • 22 Learning Hours Completed
-                    </div>
+                    <button
+                      onClick={async () => {
+                        setIsDownloading(true);
+                        try {
+                          await certificateService.downloadCertificateImage(certificate);
+                        } finally {
+                          setIsDownloading(false);
+                        }
+                      }}
+                      disabled={isDownloading}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm ml-auto"
+                    >
+                      {isDownloading ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Generating...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Download Verified Certificate (.PNG)</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               ) : (

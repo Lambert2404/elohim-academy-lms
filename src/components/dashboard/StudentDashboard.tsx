@@ -4,6 +4,7 @@ import type { UserProfile } from '../../types/auth';
 import { allModules } from '../../data/modulesData';
 import { allLabs } from '../../data/labsData';
 import { courseService } from '../../services/courseService';
+import { certificateService } from '../../services/certificateService';
 import {
   Award,
   BookOpen,
@@ -17,7 +18,8 @@ import {
   FileText,
   Compass,
   GraduationCap,
-  PlayCircle
+  PlayCircle,
+  Download
 } from 'lucide-react';
 
 interface StudentDashboardProps {
@@ -329,12 +331,29 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
           <div>
             {progress.finalExam?.passed && onViewCertificate ? (
-              <button
-                onClick={onViewCertificate}
-                className="text-xs text-blue-600 dark:text-cyan-400 hover:underline font-semibold"
-              >
-                View Certificate
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={onViewCertificate}
+                  className="text-xs text-blue-600 dark:text-cyan-400 hover:underline font-semibold"
+                >
+                  View Credential
+                </button>
+                <button
+                  onClick={() => {
+                    const certId = progress.finalExam?.certificateId || 'EA-NET-2026-0001';
+                    const cert = certificateService.getCertificate(certId) || certificateService.issueCertificate({
+                      studentId: currentUser?.studentId || 'EA-STD-1001',
+                      studentName: currentUser?.fullName || progress.finalExam?.studentName || 'Student',
+                      score: progress.finalExam?.percentage || 90
+                    });
+                    certificateService.downloadCertificateImage(cert);
+                  }}
+                  className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Download (.PNG)</span>
+                </button>
+              </div>
             ) : (
               <button
                 onClick={onStartFinalExam}
