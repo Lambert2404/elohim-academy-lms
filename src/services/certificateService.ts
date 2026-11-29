@@ -28,7 +28,9 @@ function getStoredCertificates(): IssuedCertificate[] {
   try {
     const raw = localStorage.getItem(STORAGE_CERTS_KEY);
     if (raw) {
-      const parsed: IssuedCertificate[] = JSON.parse(raw);
+      let parsed: IssuedCertificate[] = JSON.parse(raw);
+      // Purge any legacy sample/demo certificates
+      parsed = parsed.filter(c => c.certificateId !== 'EA-NET-2026-8891' && c.studentName !== 'Alex Vance');
       let updated = false;
       parsed.forEach(c => {
         const correctUrl = getAppVerificationUrl(c.certificateId);
@@ -37,33 +39,14 @@ function getStoredCertificates(): IssuedCertificate[] {
           updated = true;
         }
       });
-      if (updated) {
-        saveCertificates(parsed);
-      }
+      saveCertificates(parsed);
       return parsed;
     }
   } catch (e) {
     console.error('Failed to read certificates', e);
   }
 
-  // Pre-seed a sample verified certificate for instant testing
-  const seedCerts: IssuedCertificate[] = [
-    {
-      certificateId: 'EA-NET-2026-8891',
-      studentId: 'EA-STD-1001',
-      studentName: 'Alex Vance',
-      courseTitle: 'Networking Basics – From Zero to Practical Networking',
-      completionDate: '2026-11-28',
-      score: 96,
-      status: 'valid',
-      verificationUrl: getAppVerificationUrl('EA-NET-2026-8891'),
-      founderName: 'Dr. S. K. Elohim',
-      founderDesignation: 'Founder, Elohim Academy'
-    }
-  ];
-
-  localStorage.setItem(STORAGE_CERTS_KEY, JSON.stringify(seedCerts));
-  return seedCerts;
+  return [];
 }
 
 function saveCertificates(certs: IssuedCertificate[]): void {

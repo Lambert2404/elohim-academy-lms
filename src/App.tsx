@@ -109,6 +109,16 @@ export function App() {
   const [showFinalExamModal, setShowFinalExamModal] = useState<boolean>(false);
   const [showCertificateModal, setShowCertificateModal] = useState<boolean>(false);
 
+  // Guard Admin and Staff views from students
+  useEffect(() => {
+    if (currentView === 'admin') {
+      const isStaff = currentUser && (currentUser.role === 'admin' || currentUser.role === 'instructor');
+      if (!isStaff) {
+        setCurrentView('dashboard');
+      }
+    }
+  }, [currentView, currentUser]);
+
   // Persist Active Course
   useEffect(() => {
     try {

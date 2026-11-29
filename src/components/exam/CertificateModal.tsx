@@ -36,7 +36,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
     window.print();
   };
 
-  const activeCertId = issuedCert ? issuedCert.certificateId : (result.certificateId || 'EA-NET-2026-8891');
+  const activeCertId = issuedCert ? issuedCert.certificateId : (result.certificateId || `EA-NET-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">

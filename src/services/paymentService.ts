@@ -11,7 +11,7 @@ const STORAGE_ACCESS_GRANTS_KEY = 'elohim_lms_access_grants_v2';
 const STORAGE_AUDIT_LOGS_KEY = 'elohim_lms_audit_logs_v2';
 const STORAGE_PROCESSED_WEBHOOKS_KEY = 'elohim_lms_processed_webhooks_v1';
 
-// Tanzania Mobile Money Channel Details
+// Tanzania Mobile Money Channel Details (100% WhatsApp Manual Payment)
 export interface MobileMoneyChannelInfo {
   id: PaymentMethod;
   name: string;
@@ -20,8 +20,6 @@ export interface MobileMoneyChannelInfo {
   iconBg: string;
   feePercentage: number;
   fixedFeeTzs: number;
-  ussdPrefix?: string;
-  paybillNumber?: string;
   accountName: string;
   instructions: string;
 }
@@ -29,66 +27,58 @@ export interface MobileMoneyChannelInfo {
 export const TANZANIA_PAYMENT_CHANNELS: Record<string, MobileMoneyChannelInfo> = {
   mpesa: {
     id: 'mpesa',
-    name: 'Vodacom M-Pesa',
+    name: 'Vodacom M-Pesa (WhatsApp)',
     shortName: 'M-Pesa',
     operator: 'Vodacom Tanzania',
     iconBg: 'bg-red-600',
-    feePercentage: 0, // Absorbed or promotional 0%
+    feePercentage: 0,
     fixedFeeTzs: 0,
-    ussdPrefix: '*150*00#',
-    paybillNumber: '554433',
-    accountName: 'ELOHIM ACADEMY',
-    instructions: 'Dial *150*00#, select Lipa kwa M-Pesa, enter Paybill 554433, use your Enrollment Reference as the Account Number.'
+    accountName: 'ELOHIM ACADEMY (+255789418753)',
+    instructions: 'Lipa kwa kutuma pesa moja kwa moja kwa msimamizi kupitia WhatsApp (+255789418753). Utathibitishiwa na kufunguliwa kozi mara moja.'
   },
   mixx: {
     id: 'mixx',
-    name: 'Mixx by Yas (Tigo Pesa)',
-    shortName: 'Mixx',
+    name: 'Mixx by Yas / Tigo Pesa (WhatsApp)',
+    shortName: 'Mixx / Tigo Pesa',
     operator: 'Yas / Tigo Tanzania',
     iconBg: 'bg-blue-600',
     feePercentage: 0,
     fixedFeeTzs: 0,
-    ussdPrefix: '*150*01#',
-    paybillNumber: '554433',
-    accountName: 'ELOHIM ACADEMY',
-    instructions: 'Open Mixx by Yas or dial *150*01#, select Pay Merchant, enter 554433 with your Enrollment Reference.'
+    accountName: 'ELOHIM ACADEMY (+255789418753)',
+    instructions: 'Lipa kwa kutuma pesa moja kwa moja kwa msimamizi kupitia WhatsApp (+255789418753). Utathibitishiwa na kufunguliwa kozi mara moja.'
   },
   airtel: {
     id: 'airtel',
-    name: 'Airtel Money',
-    shortName: 'Airtel',
+    name: 'Airtel Money (WhatsApp)',
+    shortName: 'Airtel Money',
     operator: 'Airtel Tanzania',
     iconBg: 'bg-rose-600',
     feePercentage: 0,
     fixedFeeTzs: 0,
-    ussdPrefix: '*150*60#',
-    paybillNumber: '554433',
-    accountName: 'ELOHIM ACADEMY',
-    instructions: 'Dial *150*60#, select Make Payments, enter Merchant Code 554433 and your reference.'
+    accountName: 'ELOHIM ACADEMY (+255789418753)',
+    instructions: 'Lipa kwa kutuma pesa moja kwa moja kwa msimamizi kupitia WhatsApp (+255789418753). Utathibitishiwa na kufunguliwa kozi mara moja.'
   },
   halopesa: {
     id: 'halopesa',
-    name: 'HaloPesa',
+    name: 'HaloPesa (WhatsApp)',
     shortName: 'HaloPesa',
     operator: 'Halotel Tanzania',
     iconBg: 'bg-orange-600',
     feePercentage: 0,
     fixedFeeTzs: 0,
-    ussdPrefix: '*150*88#',
-    paybillNumber: '554433',
-    accountName: 'ELOHIM ACADEMY',
-    instructions: 'Dial *150*88#, select Pay Bill, enter 554433 and your Enrollment Reference.'
+    accountName: 'ELOHIM ACADEMY (+255789418753)',
+    instructions: 'Lipa kwa kutuma pesa moja kwa moja kwa msimamizi kupitia WhatsApp (+255789418753). Utathibitishiwa na kufunguliwa kozi mara moja.'
   },
   whatsapp_manual: {
     id: 'whatsapp_manual',
-    name: 'WhatsApp Assisted Payment',
-    shortName: 'WhatsApp Pay',
+    name: 'WhatsApp Direct Payment Desk',
+    shortName: 'WhatsApp Desk',
     operator: 'Elohim Academy Official Desk (+255789418753)',
     iconBg: 'bg-emerald-600',
     feePercentage: 0,
     fixedFeeTzs: 0,
-    accountName: 'Elohim Academy Official Admissions',
-    instructions: 'Connect directly with our admissions officer via official WhatsApp (+255789418753) for instant invoice confirmation and activation.'
+    accountName: 'Elohim Academy Admissions (+255789418753)',
+    instructions: 'Mawasiliano ya moja kwa moja na Msimamizi (+255789418753) ili kutuma malipo na kufungua kozi yako mara moja.'
   }
 };
 

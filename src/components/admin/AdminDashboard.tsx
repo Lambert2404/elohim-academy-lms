@@ -605,7 +605,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onO
                 {Object.values(TANZANIA_PAYMENT_CHANNELS).map(ch => (
                   <div key={ch.id} className="flex justify-between text-[11px]">
                     <span className="text-slate-400">{ch.shortName}:</span>
-                    <span className="text-cyan-400 font-mono">{ch.paybillNumber}</span>
+                    <span className="text-emerald-400 font-mono">WhatsApp (+255789418753)</span>
                   </div>
                 ))}
               </div>

@@ -91,20 +91,6 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
                 Verify
               </button>
             </form>
-
-            <div className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span>Try test credential:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery(sampleCertId);
-                  handleSearch(sampleCertId);
-                }}
-                className="font-mono text-blue-600 dark:text-blue-400 hover:underline font-semibold"
-              >
-                {sampleCertId}
-              </button>
-            </div>
           </div>
         </div>
 

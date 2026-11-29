@@ -199,45 +199,20 @@ function saveCourses(courses: Course[]): void {
 function getStoredEnrollments(): CourseEnrollment[] {
   try {
     const raw = localStorage.getItem(STORAGE_ENROLLMENTS_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed: CourseEnrollment[] = JSON.parse(raw);
+      // Filter out any legacy seed mock enrollments
+      const cleaned = parsed.filter(e => e.userId !== 'usr-student-001');
+      if (cleaned.length !== parsed.length) {
+        saveEnrollments(cleaned);
+      }
+      return cleaned;
+    }
   } catch (e) {
     console.error('Failed to read enrollments', e);
   }
 
-  // Initial seed enrollment for student@elohim.academy in Course 1 & Course 2
-  const seedEnrollments: CourseEnrollment[] = [
-    {
-      id: 'enr-seed-01',
-      userId: 'usr-student-001',
-      courseId: 'course-net-01',
-      enrolledAt: '2026-11-01',
-      status: 'active',
-      progressPercentage: 15,
-      lastAccessedAt: new Date().toISOString(),
-      lastModuleId: 1,
-      lastLessonId: '1-1',
-      completedLessonIds: ['1-1'],
-      completedLabIds: [],
-      quizScores: {}
-    },
-    {
-      id: 'enr-seed-02',
-      userId: 'usr-student-001',
-      courseId: 'course-cyber-net-02',
-      enrolledAt: '2026-11-20',
-      status: 'active',
-      progressPercentage: 25,
-      lastAccessedAt: new Date().toISOString(),
-      lastModuleId: 1,
-      lastLessonId: 'c2-les-1',
-      completedLessonIds: ['c2-les-1'],
-      completedLabIds: [],
-      quizScores: {}
-    }
-  ];
-
-  localStorage.setItem(STORAGE_ENROLLMENTS_KEY, JSON.stringify(seedEnrollments));
-  return seedEnrollments;
+  return [];
 }
 
 function saveEnrollments(enrollments: CourseEnrollment[]): void {

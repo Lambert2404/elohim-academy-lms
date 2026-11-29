@@ -28,31 +28,23 @@ function generateRandomToken(len = 32): string {
   return token;
 }
 
-// Seed default accounts if none exist
+// Retrieve stored accounts or seed institutional administrators
 async function getStoredAccounts(): Promise<StoredUserAccount[]> {
-  try {
-    const raw = localStorage.getItem(STORAGE_USERS);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {
-    console.error('Failed to read accounts', e);
-  }
-
-  // Initial seed accounts
   const seedSalt = 'elohim_salt_2026';
-  const defaultAccounts: StoredUserAccount[] = [
+  const defaultStaffAccounts: StoredUserAccount[] = [
     {
-      id: 'usr-student-001',
-      studentId: 'EA-STD-1001',
-      fullName: 'Alex Vance',
-      email: 'student@elohim.academy',
-      role: 'student',
+      id: 'usr-admin-001',
+      studentId: 'EA-ADM-9001',
+      fullName: 'Dr. S. K. Elohim',
+      email: 'admin@elohim.academy',
+      role: 'admin',
       avatarUrl: '',
-      enrolledAt: '2026-11-01',
+      enrolledAt: '2026-01-01',
       lastLoginAt: '2026-11-29',
       isEmailVerified: true,
-      organization: 'Elohim Academy',
+      organization: 'Elohim Academy Administration',
       salt: seedSalt,
-      passwordHash: await hashPassword('Student2026!', seedSalt)
+      passwordHash: await hashPassword('Admin2026!', seedSalt)
     },
     {
       id: 'usr-instructor-001',
@@ -67,25 +59,30 @@ async function getStoredAccounts(): Promise<StoredUserAccount[]> {
       organization: 'Elohim Academy Faculty',
       salt: seedSalt,
       passwordHash: await hashPassword('Instructor2026!', seedSalt)
-    },
-    {
-      id: 'usr-admin-001',
-      studentId: 'EA-ADM-9001',
-      fullName: 'Dr. S. K. Elohim',
-      email: 'admin@elohim.academy',
-      role: 'admin',
-      avatarUrl: '',
-      enrolledAt: '2026-01-01',
-      lastLoginAt: '2026-11-29',
-      isEmailVerified: true,
-      organization: 'Elohim Academy Administration',
-      salt: seedSalt,
-      passwordHash: await hashPassword('Admin2026!', seedSalt)
     }
   ];
 
-  localStorage.setItem(STORAGE_USERS, JSON.stringify(defaultAccounts));
-  return defaultAccounts;
+  try {
+    const raw = localStorage.getItem(STORAGE_USERS);
+    if (raw) {
+      let accounts: StoredUserAccount[] = JSON.parse(raw);
+      // Remove any legacy mock/demo students
+      accounts = accounts.filter(a => a.id !== 'usr-student-001' && a.fullName !== 'Alex Vance');
+      // Ensure admin and instructor are present
+      defaultStaffAccounts.forEach(staff => {
+        if (!accounts.some(a => a.email.toLowerCase() === staff.email.toLowerCase())) {
+          accounts.push(staff);
+        }
+      });
+      saveAccounts(accounts);
+      return accounts;
+    }
+  } catch (e) {
+    console.error('Failed to read accounts', e);
+  }
+
+  localStorage.setItem(STORAGE_USERS, JSON.stringify(defaultStaffAccounts));
+  return defaultStaffAccounts;
 }
 
 function saveAccounts(accounts: StoredUserAccount[]): void {
