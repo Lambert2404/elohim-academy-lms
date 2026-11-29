@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Elohim Academy LMS - Redirecting...</title>
+  <script>
+    // GitHub Pages Single Page App Redirect
+    // Converts paths/queries into URL parameters on index.html
+    (function () {
+      var pathSegmentsToKeep = 1; // '/elohim-academy-lms/'
+      var l = window.location;
+      var repoBase = '/' + l.pathname.slice(1).split('/')[0] + '/';
+      
+      // If we are at root or a subpath
+      var target = repoBase + (l.search ? l.search : '') + (l.hash ? l.hash : '');
+      l.replace(target);
+    })();
+  </script>
+</head>
+<body>
+  <div style="font-family: sans-serif; text-align: center; padding: 50px;">
+    <h2>Redirecting to Elohim Academy LMS...</h2>
+    <p>Please wait or click <a href="./">here</a> if not automatically redirected.</p>
+  </div>
+</body>
+</html>

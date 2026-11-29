@@ -63,7 +63,21 @@ export function App() {
   const [checkoutCourse, setCheckoutCourse] = useState<Course | null>(null);
 
   // Check URL query parameters for public certificate verification (?verify=EA-NET-...)
-  const urlVerifyParam = new URLSearchParams(window.location.search).get('verify');
+  const getInitialVerifyParam = () => {
+    try {
+      const search = new URLSearchParams(window.location.search).get('verify');
+      if (search) return search;
+      if (window.location.hash.includes('verify=')) {
+        const hashQuery = window.location.hash.split('?')[1] || window.location.hash.slice(1);
+        if (hashQuery) {
+          const param = new URLSearchParams(hashQuery).get('verify');
+          if (param) return param;
+        }
+      }
+    } catch {}
+    return null;
+  };
+  const urlVerifyParam = getInitialVerifyParam();
   const [verifyCertId, setVerifyCertId] = useState<string>(urlVerifyParam || '');
 
   // Navigation State

@@ -3,10 +3,45 @@ import { getBrandConfig } from '../config/brandConfig';
 
 const STORAGE_CERTS_KEY = 'elohim_lms_issued_certificates_v1';
 
+/**
+ * Returns the canonical verification URL for a given certificate.
+ * Correctly accounts for GitHub Pages repository paths (e.g. /elohim-academy-lms/)
+ * and custom domain or localhost environments.
+ */
+export function getAppVerificationUrl(certId: string): string {
+  if (typeof window !== 'undefined') {
+    const url = new URL(window.location.href);
+    let basePath = url.pathname.replace(/\/index\.html$/, '');
+    if (!basePath.endsWith('/')) {
+      basePath += '/';
+    }
+    // If hosted on github.io and basePath doesn't include the repo name, ensure it is added
+    if (url.hostname.endsWith('github.io') && !basePath.includes('elohim-academy-lms')) {
+      basePath = '/elohim-academy-lms/';
+    }
+    return `${url.origin}${basePath}?verify=${encodeURIComponent(certId)}`;
+  }
+  return `https://lambert2404.github.io/elohim-academy-lms/?verify=${encodeURIComponent(certId)}`;
+}
+
 function getStoredCertificates(): IssuedCertificate[] {
   try {
     const raw = localStorage.getItem(STORAGE_CERTS_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed: IssuedCertificate[] = JSON.parse(raw);
+      let updated = false;
+      parsed.forEach(c => {
+        const correctUrl = getAppVerificationUrl(c.certificateId);
+        if (c.verificationUrl !== correctUrl) {
+          c.verificationUrl = correctUrl;
+          updated = true;
+        }
+      });
+      if (updated) {
+        saveCertificates(parsed);
+      }
+      return parsed;
+    }
   } catch (e) {
     console.error('Failed to read certificates', e);
   }
@@ -21,7 +56,7 @@ function getStoredCertificates(): IssuedCertificate[] {
       completionDate: '2026-11-28',
       score: 96,
       status: 'valid',
-      verificationUrl: window.location.origin + '?verify=EA-NET-2026-8891',
+      verificationUrl: getAppVerificationUrl('EA-NET-2026-8891'),
       founderName: 'Dr. S. K. Elohim',
       founderDesignation: 'Founder, Elohim Academy'
     }
@@ -76,7 +111,7 @@ export const certificateService = {
       completionDate: new Date().toISOString().split('T')[0],
       score: params.score,
       status: 'valid',
-      verificationUrl: `${window.location.origin}?verify=${certId}`,
+      verificationUrl: getAppVerificationUrl(certId),
       founderName: brand.founderName,
       founderDesignation: brand.founderDesignation
     };

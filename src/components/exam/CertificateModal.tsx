@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import type { FinalExamResult } from '../../types/user';
 import { Award, CheckCircle2, Printer, X, ShieldCheck, QrCode } from 'lucide-react';
 import { getBrandConfig } from '../../config/brandConfig';
-import { certificateService } from '../../services/certificateService';
+import { certificateService, getAppVerificationUrl } from '../../services/certificateService';
 import type { IssuedCertificate } from '../../types/brand';
 
 interface CertificateModalProps {
@@ -173,11 +173,19 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
 
             {/* Verification Link Info */}
             <div className="mt-6 pt-4 border-t border-slate-900 flex items-center justify-between text-[11px] text-slate-500 font-mono">
-              <div className="flex items-center gap-1.5">
-                <QrCode className="w-3.5 h-3.5 text-cyan-500" />
-                <span>Verify at: {window.location.origin}?verify={activeCertId}</span>
+              <div className="flex items-center gap-1.5 truncate max-w-md">
+                <QrCode className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+                <span>Verify at: </span>
+                <a
+                  href={issuedCert?.verificationUrl || getAppVerificationUrl(activeCertId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-400 hover:underline truncate"
+                >
+                  {issuedCert?.verificationUrl || getAppVerificationUrl(activeCertId)}
+                </a>
               </div>
-              <span>Elohim Academy Academic Standard</span>
+              <span className="shrink-0">Elohim Academy Standard</span>
             </div>
           </div>
         </div>
