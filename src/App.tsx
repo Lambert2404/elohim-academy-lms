@@ -5,7 +5,7 @@ import { Header } from './components/navigation/Header';
 import { StudentDashboard } from './components/dashboard/StudentDashboard';
 import { ModuleReader } from './components/curriculum/ModuleReader';
 import { SimulatorWorkspace } from './components/simulator/SimulatorWorkspace';
-import { LabInstructionsPanel } from './components/labs/LabInstructionsPanel';
+import { TryHackMeLabExperience } from './components/thm/TryHackMeLabExperience';
 import { FinalExamModal } from './components/exam/FinalExamModal';
 import { CertificateModal } from './components/exam/CertificateModal';
 
@@ -445,19 +445,13 @@ export function App() {
           )}
 
           {currentView === 'lab' && (
-            <div className="flex-1 flex overflow-hidden">
-              <SimulatorWorkspace
-                topology={topology}
-                onUpdateTopology={setTopology}
-                onRunValidation={handleRunLabValidation}
-                activeLabTitle={activeLab.title}
-              />
-              <LabInstructionsPanel
-                lab={activeLab}
-                evaluationResult={labEvaluationResult}
-                onRunValidation={handleRunLabValidation}
-              />
-            </div>
+            <TryHackMeLabExperience
+              lab={activeLab}
+              topology={topology}
+              onUpdateTopology={setTopology}
+              evaluationResult={labEvaluationResult}
+              onRunLabValidation={handleRunLabValidation}
+            />
           )}
         </div>
       </div>
