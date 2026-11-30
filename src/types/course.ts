@@ -11,7 +11,7 @@ export type CourseCategory =
 
 export type CourseDifficulty = 'beginner' | 'intermediate' | 'advanced';
 
-export type CourseStatus = 'draft' | 'under-review' | 'published' | 'archived';
+export type CourseStatus = 'draft' | 'pending_review' | 'approved' | 'published' | 'archived';
 
 export type CourseAccessType = 'free' | 'paid' | 'admin_assigned' | 'restricted';
 
@@ -116,6 +116,9 @@ export interface Course {
   acceptedPaymentMethods?: PaymentMethod[];
   certificateEligible: boolean;
   status: CourseStatus;
+  publishedAt?: string;
+  approvedAt?: string;
+  approvedBy?: string;
   createdAt: string;
   updatedAt: string;
   modules: CourseModule[];

@@ -334,12 +334,42 @@ export const courseService = {
     return duplicate;
   },
 
+  submitForApproval(courseId: string): Course {
+    return this.updateCourse(courseId, { 
+      status: 'pending_review',
+      updatedAt: new Date().toISOString().split('T')[0]
+    });
+  },
+
+  approveCourse(courseId: string, reviewerName: string = 'Institutional Academic Board'): Course {
+    return this.updateCourse(courseId, { 
+      status: 'approved',
+      approvedAt: new Date().toISOString().split('T')[0],
+      approvedBy: reviewerName,
+      updatedAt: new Date().toISOString().split('T')[0]
+    });
+  },
+
+  rejectCourse(courseId: string, _reason?: string): Course {
+    return this.updateCourse(courseId, { 
+      status: 'draft',
+      updatedAt: new Date().toISOString().split('T')[0]
+    });
+  },
+
   publishCourse(courseId: string): Course {
-    return this.updateCourse(courseId, { status: 'published' });
+    return this.updateCourse(courseId, { 
+      status: 'published',
+      publishedAt: new Date().toISOString().split('T')[0],
+      updatedAt: new Date().toISOString().split('T')[0]
+    });
   },
 
   archiveCourse(courseId: string): Course {
-    return this.updateCourse(courseId, { status: 'archived' });
+    return this.updateCourse(courseId, { 
+      status: 'archived',
+      updatedAt: new Date().toISOString().split('T')[0]
+    });
   },
 
   // --- Student Enrollment & Progress Isolation ---

@@ -320,30 +320,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </button>
                     );
                   })
-                ) : (
-                  (activeCourse?.modules || []).map((m, idx) => (
-                    <button
-                      key={m.id}
-                      onClick={() => {
-                        if (activeCourseId === 'course-cyber-net-02') {
-                          handleNavClick('videos');
-                        } else {
-                          handleNavClick('module', typeof m.id === 'number' ? m.id : idx + 1);
-                        }
-                      }}
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-xs text-slate-400 hover:bg-slate-900 hover:text-slate-200 transition"
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        <span className="font-mono text-[10px] text-slate-500 w-4">
-                          {(idx + 1).toString().padStart(2, '0')}
+                ) : (activeCourse?.modules || []).length > 0 ? (
+                  (activeCourse?.modules || []).map((m, idx) => {
+                    const modNum = typeof m.id === 'number' ? m.id : idx + 1;
+                    const isSelected = currentView === 'module' && selectedModuleId === modNum;
+                    return (
+                      <button
+                        key={m.id}
+                        onClick={() => {
+                          if (activeCourseId === 'course-cyber-net-02') {
+                            handleNavClick('videos');
+                          } else {
+                            handleNavClick('module', modNum);
+                          }
+                        }}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-xs transition ${
+                          isSelected
+                            ? 'bg-slate-800 text-cyan-300 font-semibold border border-slate-700'
+                            : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <span className="font-mono text-[10px] text-slate-500 w-4">
+                            {modNum.toString().padStart(2, '0')}
+                          </span>
+                          <span className="truncate">{m.title}</span>
+                        </div>
+                        <span className="text-[10px] text-slate-500 shrink-0 font-mono">
+                          {m.lessons.length}L
                         </span>
-                        <span className="truncate">{m.title}</span>
-                      </div>
-                      <span className="text-[10px] text-slate-500 shrink-0 font-mono">
-                        {m.lessons.length}L
-                      </span>
-                    </button>
-                  ))
+                      </button>
+                    );
+                  })
+                ) : (
+                  <div className="px-3 py-2 text-[11px] text-slate-500 italic font-mono">
+                    Staging module content...
+                  </div>
                 )}
               </div>
             )}

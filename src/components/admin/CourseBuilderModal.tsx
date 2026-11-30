@@ -25,7 +25,8 @@ import type {
   CourseDifficulty,
   CourseModule,
   CourseLesson,
-  LessonContentType
+  LessonContentType,
+  CourseStatus
 } from '../../types/course';
 import { googleDriveService } from '../../services/googleDriveService';
 
@@ -101,7 +102,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
   const [previewLesson, setPreviewLesson] = useState<CourseLesson | null>(null);
 
   // Stage 3: Publishing State
-  const [status, setStatus] = useState<'draft' | 'under-review' | 'published' | 'archived'>(initialCourse?.status || 'draft');
+  const [status, setStatus] = useState<CourseStatus>(initialCourse?.status || 'draft');
 
   if (!isOpen) return null;
 
@@ -886,19 +887,19 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   Target Publication State
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {(['draft', 'under-review', 'published', 'archived'] as const).map((st) => (
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  {(['draft', 'pending_review', 'approved', 'published', 'archived'] as const).map((st) => (
                     <button
                       key={st}
                       type="button"
                       onClick={() => setStatus(st)}
-                      className={`p-3 rounded-xl border text-center transition font-semibold capitalize ${
+                      className={`p-3 rounded-xl border text-center transition font-semibold capitalize text-xs ${
                         status === st
                           ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                           : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
                       }`}
                     >
-                      {st.replace('-', ' ')}
+                      {st.replace('_', ' ')}
                     </button>
                   ))}
                 </div>

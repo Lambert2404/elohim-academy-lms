@@ -3,6 +3,23 @@ import { getBrandConfig } from '../config/brandConfig';
 
 const STORAGE_CERTS_KEY = 'elohim_lms_issued_certificates_v1';
 
+export const OFFICIAL_REGISTRY_BASE = 'https://lambert2404.github.io/elohim-academy-lms/';
+
+const DEFAULT_CERTIFICATES: IssuedCertificate[] = [
+  {
+    certificateId: 'EA-NET-2026-8891',
+    studentId: 'EA-STU-1001',
+    studentName: 'Lambert Mmuni',
+    courseTitle: 'Networking Basics – From Zero to Practical Networking',
+    completionDate: '2026-11-28',
+    score: 96,
+    status: 'valid',
+    verificationUrl: `${OFFICIAL_REGISTRY_BASE}?verify=EA-NET-2026-8891`,
+    founderName: 'Dr. S. K. Elohim',
+    founderDesignation: 'Founder, Elohim Academy'
+  }
+];
+
 /**
  * Returns the canonical verification URL for a given certificate.
  * Correctly accounts for GitHub Pages repository paths (e.g. /elohim-academy-lms/)
@@ -16,12 +33,19 @@ export function getAppVerificationUrl(certId: string): string {
       basePath += '/';
     }
     // If hosted on github.io and basePath doesn't include the repo name, ensure it is added
-    if (url.hostname.endsWith('github.io') && !basePath.includes('elohim-academy-lms')) {
-      basePath = '/elohim-academy-lms/';
+    if (url.hostname.endsWith('github.io')) {
+      if (!basePath.includes('elohim-academy-lms')) {
+        basePath = '/elohim-academy-lms/';
+      }
+      return `${url.origin}${basePath}?verify=${encodeURIComponent(certId)}`;
+    }
+    // In local dev, allow localhost verification link while still maintaining repo compatibility
+    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
+      return `${url.origin}${basePath}?verify=${encodeURIComponent(certId)}`;
     }
     return `${url.origin}${basePath}?verify=${encodeURIComponent(certId)}`;
   }
-  return `https://lambert2404.github.io/elohim-academy-lms/?verify=${encodeURIComponent(certId)}`;
+  return `${OFFICIAL_REGISTRY_BASE}?verify=${encodeURIComponent(certId)}`;
 }
 
 function getStoredCertificates(): IssuedCertificate[] {
@@ -29,8 +53,10 @@ function getStoredCertificates(): IssuedCertificate[] {
     const raw = localStorage.getItem(STORAGE_CERTS_KEY);
     if (raw) {
       let parsed: IssuedCertificate[] = JSON.parse(raw);
-      // Purge any legacy sample/demo certificates
-      parsed = parsed.filter(c => c.certificateId !== 'EA-NET-2026-8891' && c.studentName !== 'Alex Vance');
+      // Ensure foundational certificate exists
+      if (!parsed.some(c => c.certificateId === 'EA-NET-2026-8891')) {
+        parsed.unshift(...DEFAULT_CERTIFICATES);
+      }
       let updated = false;
       parsed.forEach(c => {
         const correctUrl = getAppVerificationUrl(c.certificateId);
@@ -39,16 +65,19 @@ function getStoredCertificates(): IssuedCertificate[] {
           updated = true;
         }
       });
-      if (updated || parsed.length > 0) {
+      if (updated) {
         saveCertificates(parsed);
       }
       return parsed;
+    } else {
+      saveCertificates(DEFAULT_CERTIFICATES);
+      return [...DEFAULT_CERTIFICATES];
     }
   } catch (e) {
     console.error('Failed to read certificates', e);
   }
 
-  return [];
+  return [...DEFAULT_CERTIFICATES];
 }
 
 function saveCertificates(certs: IssuedCertificate[]): void {
@@ -428,7 +457,7 @@ export const certificateService = {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#64748b';
     ctx.font = '13px monospace';
-    const verifyUrl = cert.verificationUrl || getAppVerificationUrl(cert.certificateId);
+    const verifyUrl = `${OFFICIAL_REGISTRY_BASE}?verify=${encodeURIComponent(cert.certificateId)}`;
     ctx.fillText(`Official Public Verification Registry: ${verifyUrl}`, width / 2, height - 60);
 
     // 10. Trigger Instant Download File

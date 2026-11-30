@@ -27,7 +27,11 @@ import {
   Mail,
   Download,
   GraduationCap,
-  Send
+  Send,
+  Activity,
+  HardDrive,
+  Server,
+  AlertTriangle
 } from 'lucide-react';
 import type { UserProfile } from '../../types/auth';
 import type { BrandConfig, IssuedCertificate } from '../../types/brand';
@@ -49,6 +53,8 @@ import { googleDriveService } from '../../services/googleDriveService';
 import { paymentService, TANZANIA_PAYMENT_CHANNELS } from '../../services/paymentService';
 import { whatsappService, OFFICIAL_WHATSAPP_PHONE, OFFICIAL_WHATSAPP_LINK } from '../../services/whatsappService';
 import { emailService, type EmailLogRecord } from '../../services/emailService';
+import { storageService, type StorageMetrics, type StorageBucket } from '../../services/storageService';
+import { telemetryService, type SubsystemHealth, type SystemErrorLog } from '../../services/telemetryService';
 import { CourseBuilderModal } from './CourseBuilderModal';
 import { AdminAuthGate } from './AdminAuthGate';
 
@@ -81,13 +87,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }
 
   const [activeTab, setActiveTab] = useState<
-    'courses' | 'payments' | 'access' | 'whatsapp' | 'emails' | 'instructors' | 'drive' | 'analytics' | 'students' | 'certificates' | 'brand'
+    'courses' | 'payments' | 'access' | 'whatsapp' | 'emails' | 'instructors' | 'drive' | 'analytics' | 'students' | 'certificates' | 'brand' | 'health'
   >('courses');
   const [courses, setCourses] = useState<Course[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [brandConfig, setBrandConfig] = useState<BrandConfig>(getBrandConfig());
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+
+  // Telemetry & Cloud Storage State
+  const [subsystems, setSubsystems] = useState<SubsystemHealth[]>([]);
+  const [storageMetrics, setStorageMetrics] = useState<StorageMetrics | null>(null);
+  const [systemErrors, setSystemErrors] = useState<SystemErrorLog[]>(telemetryService.getRecentErrors());
+  const [selectedUploadBucket, setSelectedUploadBucket] = useState<StorageBucket>('eloheim-course-assets');
+  const [testUploadResult, setTestUploadResult] = useState<string | null>(null);
+  const [isUploadingTestFile, setIsUploadingTestFile] = useState(false);
 
   // Email Desk State (Section 16)
   const [emailLogs, setEmailLogs] = useState<EmailLogRecord[]>(emailService.getLogs());
@@ -152,6 +166,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setAuditLogs(paymentService.getAuditLogs());
     setWaConfig(whatsappService.getConfig());
     setWaLogs(whatsappService.getNotifications());
+
+    // Load Telemetry & Storage Metrics
+    telemetryService.getSubsystemHealth().then(setSubsystems);
+    storageService.getStorageMetrics().then(setStorageMetrics);
+    setSystemErrors(telemetryService.getRecentErrors());
   };
 
   const handleOpenNewCourse = () => {
@@ -189,14 +208,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  const handleTogglePublish = (course: Course) => {
-    if (course.status === 'published') {
-      courseService.archiveCourse(course.id);
-      setSaveStatus(`Course "${course.title}" archived.`);
-    } else {
-      courseService.publishCourse(course.id);
-      setSaveStatus(`Course "${course.title}" published to catalog.`);
-    }
+  const handleSubmitReview = (course: Course) => {
+    courseService.submitForApproval(course.id);
+    setSaveStatus(`Course "${course.title}" submitted for academic review.`);
+    loadData();
+    setTimeout(() => setSaveStatus(null), 3000);
+  };
+
+  const handleApproveCourse = (course: Course) => {
+    courseService.approveCourse(course.id, currentUser?.fullName || 'Institutional Academic Board');
+    setSaveStatus(`Course "${course.title}" approved. Ready to publish.`);
+    loadData();
+    setTimeout(() => setSaveStatus(null), 3000);
+  };
+
+  const handlePublishCourse = (course: Course) => {
+    courseService.publishCourse(course.id);
+    setSaveStatus(`Course "${course.title}" published to student discovery catalog.`);
+    loadData();
+    setTimeout(() => setSaveStatus(null), 3000);
+  };
+
+  const handleArchiveCourse = (course: Course) => {
+    courseService.archiveCourse(course.id);
+    setSaveStatus(`Course "${course.title}" archived.`);
     loadData();
     setTimeout(() => setSaveStatus(null), 3000);
   };
@@ -389,6 +424,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }));
   };
 
+  const handleTestFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingTestFile(true);
+    setTestUploadResult(null);
+
+    const validation = storageService.validateFile(file, { maxSizeBytes: 20 * 1024 * 1024 });
+    if (!validation.valid) {
+      setTestUploadResult(`Validation Error: ${validation.error}`);
+      setIsUploadingTestFile(false);
+      return;
+    }
+
+    const uniquePath = `test-uploads/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+    const res = await storageService.uploadAsset({
+      bucket: selectedUploadBucket,
+      path: uniquePath,
+      file,
+      contentType: file.type
+    });
+
+    if (res.ok) {
+      setTestUploadResult(`Asset uploaded successfully to bucket [${res.bucket}]!\nPath: ${res.path}\nPublic URL: ${res.publicUrl}`);
+      storageService.getStorageMetrics().then(setStorageMetrics);
+    } else {
+      setTestUploadResult(`Upload failed: ${res.error || 'Network error'}`);
+    }
+    setIsUploadingTestFile(false);
+  };
+
   if (!isAuthorized) {
     return (
       <div className="flex-1 flex items-center justify-center p-8 bg-slate-900 text-slate-100">
@@ -577,7 +643,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           { id: 'analytics', label: `Analytics`, icon: BarChart3 },
           { id: 'students', label: `Cohort (${users.length})`, icon: Users },
           { id: 'certificates', label: `Certificates (${allCerts.length})`, icon: Award },
-          { id: 'brand', label: `Institution Brand`, icon: Settings }
+          { id: 'brand', label: `Institution Brand`, icon: Settings },
+          { id: 'health', label: `Health & Storage`, icon: Activity }
         ].map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -629,12 +696,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     alt={course.title}
                     className="w-full h-full object-cover opacity-60"
                   />
-                  <div className="absolute top-3 left-3 flex gap-2">
+                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-950/80 text-cyan-400 border border-cyan-500/30">
                       {course.category}
                     </span>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${course.isFree ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300'}`}>
                       {course.isFree ? 'FREE' : `TZS ${(course.priceTzs || 65000).toLocaleString()}`}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                      course.status === 'published' 
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' 
+                        : course.status === 'approved'
+                        ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                        : course.status === 'pending_review'
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 animate-pulse'
+                        : course.status === 'archived'
+                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                        : 'bg-slate-700/60 text-slate-300 border-slate-600'
+                    }`}>
+                      {course.status.replace('_', ' ')}
                     </span>
                   </div>
                 </div>
@@ -667,16 +747,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       >
                         Edit
                       </button>
-                      <button
-                        onClick={() => handleTogglePublish(course)}
-                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg ${
-                          course.status === 'published'
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : 'bg-emerald-500/20 text-emerald-300'
-                        }`}
-                      >
-                        {course.status === 'published' ? 'Archive' : 'Publish'}
-                      </button>
+
+                      {course.status === 'draft' && (
+                        <button
+                          onClick={() => handleSubmitReview(course)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
+                          title="Submit to Academic Reviewer"
+                        >
+                          Submit Review
+                        </button>
+                      )}
+                      {course.status === 'pending_review' && (
+                        <button
+                          onClick={() => handleApproveCourse(course)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-500 text-white shadow-xs"
+                          title="Approve Course for Publication"
+                        >
+                          Approve
+                        </button>
+                      )}
+                      {course.status === 'approved' && (
+                        <button
+                          onClick={() => handlePublishCourse(course)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs"
+                          title="Publish Course to Catalog"
+                        >
+                          Publish
+                        </button>
+                      )}
+                      {course.status === 'published' && (
+                        <button
+                          onClick={() => handleArchiveCourse(course)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
+                          title="Archive Course"
+                        >
+                          Archive
+                        </button>
+                      )}
+                      {course.status === 'archived' && (
+                        <button
+                          onClick={() => handlePublishCourse(course)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
+                          title="Republish Course"
+                        >
+                          Republish
+                        </button>
+                      )}
                       {course.id !== 'course-net-01' && course.id !== 'course-cyber-net-02' && (
                         <button
                           onClick={() => handleDeleteCourse(course.id)}
@@ -2022,6 +2138,221 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 Confirm Verification
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 12: SYSTEM HEALTH, CLOUD STORAGE & TELEMETRY */}
+      {activeTab === 'health' && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Activity className="w-5 h-5 text-cyan-400" />
+                <span>System Health, Cloud Storage & Diagnostic Telemetry</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Live monitoring across Database, Storage Buckets, Auth, Payments, Drive API, and System Error Logs.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                telemetryService.getSubsystemHealth().then(setSubsystems);
+                storageService.getStorageMetrics().then(setStorageMetrics);
+                setSystemErrors(telemetryService.getRecentErrors());
+              }}
+              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-700 shadow-xs transition"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh Diagnostics</span>
+            </button>
+          </div>
+
+          {/* Subsystems Health Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {subsystems.map((sub) => {
+              const statusColors = {
+                operational: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
+                degraded: 'bg-amber-500/10 border-amber-500/30 text-amber-400',
+                offline: 'bg-rose-500/10 border-rose-500/30 text-rose-400',
+                unconfigured: 'bg-slate-800 border-slate-700 text-slate-400'
+              };
+              return (
+                <div
+                  key={sub.name}
+                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between"
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-cyan-400">
+                        <Server className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-900 dark:text-white capitalize">{sub.name}</h3>
+                        <span className="text-[10px] text-slate-400">Latency: {sub.latencyMs}ms</span>
+                      </div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${statusColors[sub.status]}`}>
+                      {sub.status}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/80 pt-2.5">
+                    {sub.notes}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Supabase Storage Buckets & Live File Uploader */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400">
+                  <HardDrive className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">Cloud Storage Buckets</h3>
+                  <p className="text-xs text-slate-400">
+                    Supabase Storage with automatic fallback to high-capacity local resilient storage.
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="text-xs font-mono text-cyan-400 bg-cyan-950/40 border border-cyan-800/40 px-3 py-1 rounded-lg">
+                  {storageMetrics?.cloudConnected ? 'Supabase S3 REST Active' : 'Local Resilient Storage Active'}
+                </span>
+              </div>
+            </div>
+
+            {/* Buckets Directory */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {Object.entries(storageMetrics?.buckets || {
+                'eloheim-course-assets': { count: 0, totalBytes: 0 },
+                'eloheim-learning-resources': { count: 0, totalBytes: 0 },
+                'eloheim-student-submissions': { count: 0, totalBytes: 0 },
+                'eloheim-certificates': { count: 0, totalBytes: 0 },
+                'eloheim-user-profiles': { count: 0, totalBytes: 0 }
+              }).map(([bName, bData]) => (
+                <div key={bName} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 truncate">{bName}</span>
+                    <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded">Ready</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 flex justify-between">
+                    <span>Objects: {bData.count}</span>
+                    <span>{(bData.totalBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Live File Upload Testing Bench */}
+            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+              <h4 className="text-xs font-bold text-slate-300 flex items-center gap-2">
+                <Upload className="w-4 h-4 text-cyan-400" />
+                <span>Upload Test File (Asset Storage Verification)</span>
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-slate-400">Target Storage Bucket</label>
+                  <select
+                    value={selectedUploadBucket}
+                    onChange={(e) => setSelectedUploadBucket(e.target.value as StorageBucket)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                  >
+                    <option value="eloheim-course-assets">eloheim-course-assets</option>
+                    <option value="eloheim-learning-resources">eloheim-learning-resources</option>
+                    <option value="eloheim-student-submissions">eloheim-student-submissions</option>
+                    <option value="eloheim-certificates">eloheim-certificates</option>
+                    <option value="eloheim-user-profiles">eloheim-user-profiles</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-slate-400">Choose File to Upload</label>
+                  <input
+                    type="file"
+                    disabled={isUploadingTestFile}
+                    onChange={handleTestFileUpload}
+                    className="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-cyan-500 file:text-slate-950 hover:file:bg-cyan-400 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              {testUploadResult && (
+                <div className="p-3 rounded-lg bg-slate-900 border border-cyan-500/40 text-xs font-mono text-cyan-300 whitespace-pre-wrap">
+                  {testUploadResult}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* System Telemetry & Error Log Table */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-400" />
+                  <span>Telemetry & Exception Logs ({systemErrors.length})</span>
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Real-time client & network exceptions captured with sanitized parameter tracing.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  telemetryService.clearLogs();
+                  setSystemErrors([]);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition"
+              >
+                Clear Error Stream
+              </button>
+            </div>
+
+            {systemErrors.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-500">
+                No system errors or exceptions detected. Platform running cleanly.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-400 text-[10px] uppercase font-bold">
+                    <tr>
+                      <th className="py-2.5 px-3">Time</th>
+                      <th className="py-2.5 px-3">Severity</th>
+                      <th className="py-2.5 px-3">Source</th>
+                      <th className="py-2.5 px-3">Message</th>
+                      <th className="py-2.5 px-3">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-[11px]">
+                    {systemErrors.map((err, i) => (
+                      <tr key={i} className="hover:bg-slate-800/30">
+                        <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">
+                          {new Date(err.timestamp).toLocaleTimeString()}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
+                            err.severity === 'error' || err.severity === 'critical'
+                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          }`}>
+                            {err.severity}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-cyan-400 font-semibold">{err.source}</td>
+                        <td className="py-2.5 px-3 text-slate-200">{err.message}</td>
+                        <td className="py-2.5 px-3 text-slate-400 truncate max-w-xs">
+                          {err.details ? JSON.stringify(err.details) : '-'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
