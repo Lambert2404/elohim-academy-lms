@@ -4,6 +4,7 @@ import type {
   CourseModule,
   PlatformStats
 } from '../types/course';
+import type { VideoLesson } from '../types/video';
 import { allModules } from '../data/modulesData';
 import { allVideoLessons } from '../data/videoLessonsData';
 
@@ -469,6 +470,93 @@ export const courseService = {
       lastLessonId: lessonId,
       lastModuleId: moduleId || current.lastModuleId
     });
+  },
+
+  // --- Course-Isolated Videos & Feature Architecture ---
+  getCourseVideos(courseId: string): VideoLesson[] {
+    if (courseId === 'course-cyber-net-02') {
+      return allVideoLessons;
+    }
+    const course = this.getCourseById(courseId);
+    if (!course) return [];
+
+    const extracted: VideoLesson[] = [];
+    (course.modules || []).forEach((m, mIdx) => {
+      (m.lessons || []).forEach((l, lIdx) => {
+        if (l.contentType === 'video' || l.videoUrl || l.drivePreviewUrl) {
+          extracted.push({
+            id: l.id || `vid-${course.id}-${m.id}-${lIdx + 1}`,
+            moduleId: typeof m.id === 'number' ? m.id : (mIdx + 1),
+            lessonId: l.id,
+            title: l.title || `Lecture ${lIdx + 1}`,
+            description: l.content?.slice(0, 200) || `Core instructional video lecture for ${l.title}`,
+            durationSeconds: (l.durationMinutes || 15) * 60,
+            videoUrl: l.drivePreviewUrl || l.videoUrl || '',
+            thumbnailUrl: course.thumbnailUrl || 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=800&q=80',
+            sourceAttribution: `Elohim Academy — ${course.title}`,
+            language: course.language || 'English',
+            learningObjectives: [`Master the practical concepts in ${l.title}`],
+            chapters: [{ title: 'Lecture Overview', timestampSeconds: 0 }],
+            checkpoints: l.checkpoints || []
+          });
+        }
+      });
+    });
+
+    return extracted;
+  },
+
+  getCourseFeatures(course: Course): ('curriculum' | 'videos' | 'simulator' | 'labs' | 'thm_labs' | 'resources' | 'exam')[] {
+    if (course.id === 'course-net-01') {
+      return ['curriculum', 'labs', 'simulator', 'resources', 'exam'];
+    }
+    if (course.id === 'course-cyber-net-02') {
+      return ['videos', 'thm_labs', 'curriculum', 'resources', 'exam'];
+    }
+    const hasVideos = (course.modules || []).some(m => 
+      (m.lessons || []).some(l => l.contentType === 'video' || l.videoUrl || l.drivePreviewUrl)
+    );
+    const features: ('curriculum' | 'videos' | 'simulator' | 'labs' | 'thm_labs' | 'resources' | 'exam')[] = ['curriculum'];
+    if (hasVideos) {
+      features.push('videos');
+    }
+    features.push('resources', 'exam');
+    return features;
+  },
+
+  getCourseIsolatedProgress(userId: string, courseId: string, globalUserProgress?: any): {
+    percentage: number;
+    completedCount: number;
+    totalCount: number;
+    statusText: string;
+  } {
+    if (courseId === 'course-net-01' && globalUserProgress) {
+      const completedModules = Object.values(globalUserProgress.moduleProgress || {}).filter((m: any) => m.quizPassed).length;
+      const completedLabs = Object.values(globalUserProgress.labProgress || {}).filter((l: any) => l.completed).length;
+      const isExamPassed = !!globalUserProgress.finalExam?.passed;
+      const totalCount = 13 + 13 + 1; // 13 modules + 13 labs + 1 final exam
+      const completedCount = completedModules + completedLabs + (isExamPassed ? 1 : 0);
+      const percentage = Math.min(100, Math.round((completedCount / totalCount) * 100));
+      return {
+        percentage,
+        completedCount,
+        totalCount,
+        statusText: `${completedModules} Mods • ${completedLabs} Labs Completed`
+      };
+    }
+
+    const enrollment = this.getCourseEnrollment(userId, courseId);
+    const course = this.getCourseById(courseId);
+    const totalLessons = course ? course.modules.reduce((sum, m) => sum + m.lessons.length, 0) : 1;
+    const completedLessons = enrollment?.completedLessonIds.length || 0;
+    const percentage = enrollment?.progressPercentage ?? Math.min(100, Math.round((completedLessons / Math.max(totalLessons, 1)) * 100));
+
+    return {
+      percentage,
+      completedCount: completedLessons,
+      totalCount: totalLessons,
+      statusText: `${completedLessons} of ${totalLessons} Lessons Completed`
+    };
   },
 
   // --- Platform Analytics & Reporting ---

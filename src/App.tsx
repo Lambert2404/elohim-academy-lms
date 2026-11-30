@@ -457,19 +457,23 @@ export function App() {
                 >
                   <VideoLearningView
                     currentUser={currentUser}
+                    course={activeCourse}
                     onNavigateToModule={(moduleId) => {
                       setSelectedModuleId(moduleId);
                       setCurrentView('module');
                     }}
+                    onBackToCourse={() => setCurrentView('module')}
                   />
                 </CourseAccessGuard>
               ) : (
                 <VideoLearningView
                   currentUser={currentUser}
+                  course={activeCourse}
                   onNavigateToModule={(moduleId) => {
                     setSelectedModuleId(moduleId);
                     setCurrentView('module');
                   }}
+                  onBackToCourse={() => setCurrentView('module')}
                 />
               )}
             </div>

@@ -98,10 +98,25 @@ export const progressService = {
     return merged;
   },
 
-  // Save video playback position periodically
-  saveVideoPosition(userId: string, videoId: string, timestamp: number, completedCheckpoints: string[] = []): void {
+  // Get video playback progress scoped to course
+  getVideoProgress(userId: string, videoId: string, courseId?: string): VideoProgressRecord | undefined {
     const current = this.getProgress(userId);
-    const existingVid = current.videoProgress[videoId] || {
+    const key = courseId ? `${courseId}::${videoId}` : videoId;
+    return current.videoProgress[key] || current.videoProgress[videoId];
+  },
+
+  // Save video playback position periodically
+  saveVideoPosition(
+    userId: string,
+    videoId: string,
+    timestamp: number,
+    completedCheckpoints: string[] = [],
+    courseId?: string
+  ): void {
+    const current = this.getProgress(userId);
+    const key = courseId ? `${courseId}::${videoId}` : videoId;
+
+    const existingVid = current.videoProgress[key] || {
       videoId,
       lastPositionSeconds: 0,
       completedCheckpoints: [],
@@ -112,7 +127,7 @@ export const progressService = {
 
     const updatedCheckpoints = Array.from(new Set([...existingVid.completedCheckpoints, ...completedCheckpoints]));
 
-    current.videoProgress[videoId] = {
+    current.videoProgress[key] = {
       ...existingVid,
       lastPositionSeconds: timestamp,
       completedCheckpoints: updatedCheckpoints,
@@ -124,9 +139,11 @@ export const progressService = {
     this.saveProgress(userId, current);
   },
 
-  markVideoCompleted(userId: string, videoId: string, score: number): void {
+  markVideoCompleted(userId: string, videoId: string, score: number, courseId?: string): void {
     const current = this.getProgress(userId);
-    const existingVid = current.videoProgress[videoId] || {
+    const key = courseId ? `${courseId}::${videoId}` : videoId;
+
+    const existingVid = current.videoProgress[key] || {
       videoId,
       lastPositionSeconds: 0,
       completedCheckpoints: [],
@@ -135,7 +152,7 @@ export const progressService = {
       updatedAt: new Date().toISOString()
     };
 
-    current.videoProgress[videoId] = {
+    current.videoProgress[key] = {
       ...existingVid,
       isCompleted: true,
       score,
