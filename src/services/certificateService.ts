@@ -62,6 +62,48 @@ export const certificateService = {
     return found || null;
   },
 
+  async findCertificate(certificateId: string): Promise<IssuedCertificate | null> {
+    const local = this.getCertificate(certificateId);
+    if (local) return local;
+
+    // Attempt Supabase fetch if configured
+    try {
+      const SUPABASE_URL = (import.meta as any).env?.VITE_SUPABASE_URL || '';
+      const SUPABASE_ANON_KEY = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || '';
+      if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/certificates?certificate_id=eq.${encodeURIComponent(certificateId)}&limit=1`, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          if (rows && rows.length > 0) {
+            const row = rows[0];
+            const cert: IssuedCertificate = {
+              certificateId: row.certificate_id,
+              studentId: row.student_id,
+              studentName: row.student_name,
+              courseTitle: row.course_title,
+              completionDate: row.completion_date,
+              score: row.score,
+              status: row.status,
+              verificationUrl: row.verification_url || getAppVerificationUrl(row.certificate_id),
+              founderName: row.founder_name,
+              founderDesignation: row.founder_designation
+            };
+            return cert;
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Supabase certificate lookup skipped or failed', e);
+    }
+
+    return null;
+  },
+
   getStudentCertificates(studentId: string): IssuedCertificate[] {
     const certs = getStoredCertificates();
     return certs.filter(c => c.studentId === studentId);
@@ -103,6 +145,36 @@ export const certificateService = {
 
     certs.push(newCert);
     saveCertificates(certs);
+
+    // Asynchronously replicate to Supabase if configured
+    try {
+      const SUPABASE_URL = (import.meta as any).env?.VITE_SUPABASE_URL || '';
+      const SUPABASE_ANON_KEY = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || '';
+      if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+        fetch(`${SUPABASE_URL}/rest/v1/certificates`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({
+            certificate_id: newCert.certificateId,
+            student_id: newCert.studentId,
+            student_name: newCert.studentName,
+            course_title: newCert.courseTitle,
+            completion_date: newCert.completionDate,
+            score: newCert.score,
+            status: newCert.status,
+            verification_url: newCert.verificationUrl,
+            founder_name: newCert.founderName,
+            founder_designation: newCert.founderDesignation
+          })
+        }).catch(() => {});
+      }
+    } catch {}
+
     return newCert;
   },
 

@@ -16,6 +16,7 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
   const [searchQuery, setSearchQuery] = useState(initialCertId);
   const [certificate, setCertificate] = useState<IssuedCertificate | null>(null);
   const [searched, setSearched] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const brand = getBrandConfig();
 
@@ -25,13 +26,18 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
     }
   }, [initialCertId]);
 
-  const handleSearch = (idToSearch?: string) => {
+  const handleSearch = async (idToSearch?: string) => {
     const q = (idToSearch !== undefined ? idToSearch : searchQuery).trim();
     if (!q) return;
 
     setSearched(true);
-    const result = certificateService.getCertificate(q);
-    setCertificate(result);
+    setIsSearching(true);
+    try {
+      const result = await certificateService.findCertificate(q);
+      setCertificate(result);
+    } finally {
+      setIsSearching(false);
+    }
   };
 
   return (
@@ -85,9 +91,17 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
               </div>
               <button
                 type="submit"
-                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors"
+                disabled={isSearching}
+                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center gap-1.5"
               >
-                Verify
+                {isSearching ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Verifying...</span>
+                  </>
+                ) : (
+                  <span>Verify</span>
+                )}
               </button>
             </form>
           </div>
