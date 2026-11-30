@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { NavView } from './Sidebar';
-import { Network, Menu, Sun, Moon, LogIn, Compass, Globe } from 'lucide-react';
+import { Network, Menu, Sun, Moon, LogIn, Compass, Globe, Lock } from 'lucide-react';
 import type { UserProfile } from '../../types/auth';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -15,6 +15,7 @@ interface HeaderProps {
   onOpenProfile: () => void;
   onOpenSimulator: () => void;
   onOpenCatalog?: () => void;
+  onOpenAdmin?: () => void;
   onToggleSidebar?: () => void;
 }
 
@@ -28,6 +29,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenProfile,
   onOpenSimulator,
   onOpenCatalog,
+  onOpenAdmin,
   onToggleSidebar
 }) => {
   const { language, setLanguage, t } = useTranslation();
@@ -135,6 +137,23 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Compass className="w-3.5 h-3.5" />
             <span>{t('btn_courses')}</span>
+          </button>
+        )}
+
+        {/* Staff & Admin Console Button */}
+        {onOpenAdmin && (
+          <button
+            onClick={onOpenAdmin}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${
+              currentView === 'admin'
+                ? 'bg-purple-600 text-white border-purple-500 shadow-xs'
+                : 'bg-purple-950/20 dark:bg-purple-950/40 hover:bg-purple-900/50 border-purple-800/50 text-purple-600 dark:text-purple-300'
+            }`}
+            title="Institutional Admin Console"
+          >
+            <Lock className="w-3.5 h-3.5 text-purple-500 dark:text-purple-400" />
+            <span className="hidden sm:inline">{t('nav_admin')}</span>
+            <span className="sm:hidden">Admin</span>
           </button>
         )}
 

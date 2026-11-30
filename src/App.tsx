@@ -62,7 +62,21 @@ export function App() {
   // Checkout modal
   const [checkoutCourse, setCheckoutCourse] = useState<Course | null>(null);
 
-  // Check URL query parameters for public certificate verification (?verify=EA-NET-...)
+  // Check URL query parameters for public certificate verification or admin views
+  const getInitialView = (): NavView => {
+    try {
+      const search = new URLSearchParams(window.location.search);
+      if (search.get('verify')) return 'verify';
+      if (search.get('view') === 'admin' || search.get('admin') === 'true') return 'admin';
+      if (search.get('view') === 'catalog') return 'catalog';
+      if (search.get('view') === 'resources') return 'resources';
+      if (search.get('view') === 'simulator') return 'simulator';
+      if (window.location.hash.includes('verify=')) return 'verify';
+      if (window.location.hash.includes('view=admin')) return 'admin';
+    } catch {}
+    return 'dashboard';
+  };
+
   const getInitialVerifyParam = () => {
     try {
       const search = new URLSearchParams(window.location.search).get('verify');
@@ -81,7 +95,7 @@ export function App() {
   const [verifyCertId, setVerifyCertId] = useState<string>(urlVerifyParam || '');
 
   // Navigation State
-  const [currentView, setCurrentView] = useState<NavView>(urlVerifyParam ? 'verify' : 'dashboard');
+  const [currentView, setCurrentView] = useState<NavView>(getInitialView());
   const [selectedModuleId, setSelectedModuleId] = useState<number>(1);
   const [selectedLabId, setSelectedLabId] = useState<number>(1);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
@@ -108,16 +122,6 @@ export function App() {
   // Assessment & Certificate Modals
   const [showFinalExamModal, setShowFinalExamModal] = useState<boolean>(false);
   const [showCertificateModal, setShowCertificateModal] = useState<boolean>(false);
-
-  // Guard Admin and Staff views from students
-  useEffect(() => {
-    if (currentView === 'admin') {
-      const isStaff = currentUser && (currentUser.role === 'admin' || currentUser.role === 'instructor');
-      if (!isStaff) {
-        setCurrentView('dashboard');
-      }
-    }
-  }, [currentView, currentUser]);
 
   // Persist Active Course
   useEffect(() => {
@@ -333,6 +337,7 @@ export function App() {
           onOpenProfile={() => setShowProfileModal(true)}
           onOpenSimulator={() => setCurrentView('simulator')}
           onOpenCatalog={() => setCurrentView('catalog')}
+          onOpenAdmin={() => setCurrentView('admin')}
           onToggleSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
         />
 
@@ -418,7 +423,20 @@ export function App() {
 
           {currentView === 'admin' && (
             <div className="flex-1 overflow-y-auto">
-              <AdminDashboard currentUser={currentUser} />
+              <AdminDashboard 
+                currentUser={currentUser}
+                onLoginAsAdmin={(user) => {
+                  setCurrentUser(user);
+                  try {
+                    localStorage.setItem('elohim_lms_active_session_v1', JSON.stringify({
+                      token: 'session-' + Date.now(),
+                      user,
+                      expiresAt: Date.now() + 86400000
+                    }));
+                  } catch {}
+                }}
+                onExitAdmin={() => setCurrentView('dashboard')}
+              />
             </div>
           )}
 

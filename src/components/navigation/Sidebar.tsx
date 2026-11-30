@@ -87,8 +87,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (onCloseMobile) onCloseMobile();
   };
 
-  const isStaff = currentUser && (currentUser.role === 'admin' || currentUser.role === 'instructor');
-
   return (
     <>
       {/* Mobile Backdrop */}
@@ -433,27 +431,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
 
-          {/* Staff Console Link */}
-          {isStaff && (
-            <div className="pt-2">
-              <button
-                onClick={() => handleNavClick('admin')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-medium transition ${
-                  currentView === 'admin'
-                    ? 'bg-purple-500/10 text-purple-300 border border-purple-500/30 font-semibold'
-                    : 'text-purple-300 hover:bg-slate-900 hover:text-purple-200'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Lock className="w-4 h-4 text-purple-400" />
-                  <span>{t('nav_admin')}</span>
-                </div>
-                <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-purple-900/60 text-purple-300 border border-purple-700/60">
-                  {currentUser?.role}
-                </span>
-              </button>
-            </div>
-          )}
+          {/* Staff & Admin Console Link */}
+          <div className="pt-2">
+            <button
+              onClick={() => handleNavClick('admin')}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-medium transition ${
+                currentView === 'admin'
+                  ? 'bg-purple-500/10 text-purple-300 border border-purple-500/30 font-semibold'
+                  : 'text-purple-300/80 hover:bg-slate-900 hover:text-purple-200'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Lock className="w-4 h-4 text-purple-400" />
+                <span>{t('nav_admin')}</span>
+              </div>
+              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-purple-900/60 text-purple-300 border border-purple-700/60">
+                {currentUser?.role === 'admin' ? 'ADMIN' : currentUser?.role === 'instructor' ? 'INSTRUCTOR' : 'STAFF'}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Sidebar Footer User Info */}

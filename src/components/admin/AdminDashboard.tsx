@@ -50,13 +50,36 @@ import { paymentService, TANZANIA_PAYMENT_CHANNELS } from '../../services/paymen
 import { whatsappService, OFFICIAL_WHATSAPP_PHONE, OFFICIAL_WHATSAPP_LINK } from '../../services/whatsappService';
 import { emailService, type EmailLogRecord } from '../../services/emailService';
 import { CourseBuilderModal } from './CourseBuilderModal';
+import { AdminAuthGate } from './AdminAuthGate';
 
 interface AdminDashboardProps {
   currentUser: UserProfile | null;
   onOpenCourse?: (courseId: string) => void;
+  onLoginAsAdmin?: (user: UserProfile) => void;
+  onExitAdmin?: () => void;
 }
 
-export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentUser, onOpenCourse }) => {
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ 
+  currentUser, 
+  onOpenCourse,
+  onLoginAsAdmin,
+  onExitAdmin
+}) => {
+  const isStaff = currentUser && (currentUser.role === 'admin' || currentUser.role === 'instructor');
+
+  if (!isStaff) {
+    return (
+      <AdminAuthGate
+        onSuccess={(user) => {
+          if (onLoginAsAdmin) {
+            onLoginAsAdmin(user);
+          }
+        }}
+        onCancel={onExitAdmin}
+      />
+    );
+  }
+
   const [activeTab, setActiveTab] = useState<
     'courses' | 'payments' | 'access' | 'whatsapp' | 'emails' | 'instructors' | 'drive' | 'analytics' | 'students' | 'certificates' | 'brand'
   >('courses');
