@@ -36,6 +36,7 @@ import { progressService } from './services/progressService';
 import { certificateService } from './services/certificateService';
 import { courseService } from './services/courseService';
 import { paymentService } from './services/paymentService';
+import { megaCatalogService } from './services/megaCatalogService';
 
 // Dynamic Module Converter for Multi-Course LMS Architecture
 function convertCourseModuleToCurriculumModule(cm: CourseModule, idx: number, courseTitle: string): Module {
@@ -328,7 +329,12 @@ export function App() {
     if (courseId === 'course-cyber-net-02') {
       setCurrentView('videos');
     } else if (startLesson || !hasAccess) {
-      setCurrentView('module');
+      if (courseId.startsWith('mega-')) {
+        megaCatalogService.ensureCatalogLoaded().then(() => setMegaCatalogVersion(v => v + 1));
+        setCurrentView(course && (course.videoCount || 0) > 0 ? 'videos' : 'module');
+      } else {
+        setCurrentView('module');
+      }
     } else {
       setCurrentView('dashboard');
     }
@@ -341,14 +347,26 @@ export function App() {
     setSelectedModuleId(courseState.currentModuleId || 1);
     if (payment.courseId === 'course-cyber-net-02') {
       setCurrentView('videos');
+    } else if (payment.courseId.startsWith('mega-')) {
+      megaCatalogService.ensureCatalogLoaded().then(() => setMegaCatalogVersion(v => v + 1));
+      setCurrentView('videos');
     } else {
       setCurrentView('module');
     }
   };
 
+  const [megaCatalogVersion, setMegaCatalogVersion] = useState(0);
   const activeUserId = currentUser ? currentUser.id : 'guest-student';
   const resolvedCourse = courseService.getCourseById(activeCourseId);
   const activeCourse = resolvedCourse || courseService.getAllCourses()[0];
+
+  useEffect(() => {
+    if (!megaCatalogService.isCatalogLoaded()) {
+      megaCatalogService.ensureCatalogLoaded().then(() => {
+        setMegaCatalogVersion(v => v + 1);
+      });
+    }
+  }, [activeCourseId]);
 
   useEffect(() => {
     courseService.ensureDefaultEnrollments(activeUserId);
@@ -367,7 +385,7 @@ export function App() {
       return activeCourse.modules.map((cm, idx) => convertCourseModuleToCurriculumModule(cm, idx, activeCourse.title));
     }
     return [];
-  }, [activeCourse]);
+  }, [activeCourse, megaCatalogVersion]);
 
   const activeModule = currentCourseModules.find(m => m.id === selectedModuleId) || currentCourseModules[0] || allModules[0];
   const activeLab = getLabById(selectedLabId) || allLabs[0];

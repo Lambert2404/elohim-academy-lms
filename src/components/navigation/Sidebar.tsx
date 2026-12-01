@@ -248,7 +248,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   <div className="flex items-center gap-3">
                     <Video className="w-4 h-4 text-indigo-400 shrink-0" />
-                    <span>Video Classroom ({activeCourseVideos.length} Lectures)</span>
+                    <span>Video Classroom ({activeCourseVideos.length || activeCourse?.videoCount || 0} Lectures)</span>
                   </div>
                 </button>
               )}
@@ -346,7 +346,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span>
                       {activeCourseId === 'course-net-01'
                         ? `${t('nav_curriculum')} (17 ${t('course_modules_count')})`
-                        : `${t('nav_curriculum')} (${activeCourse?.modules?.length || 0} ${t('course_modules_count')})`}
+                        : `${t('nav_curriculum')} (${activeCourse?.moduleCount ?? activeCourse?.modules?.length ?? 0} ${t('course_modules_count')})`}
                     </span>
                   </div>
                   {modulesExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}

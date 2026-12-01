@@ -3,6 +3,7 @@ import type { Course, CourseCategory, CourseDifficulty, CourseEnrollment, Paymen
 import type { UserProfile } from '../../types/auth';
 import { courseService } from '../../services/courseService';
 import { paymentService } from '../../services/paymentService';
+import { megaCatalogService } from '../../services/megaCatalogService';
 import { OFFICIAL_WHATSAPP_PHONE } from '../../services/whatsappService';
 import { CheckoutModal } from '../payment/CheckoutModal';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -43,7 +44,9 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<CourseCategory | 'all'>('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState<CourseDifficulty | 'all'>('all');
+  const [selectedCollection, setSelectedCollection] = useState<string>('all');
   const [selectedPricing, setSelectedPricing] = useState<'all' | 'free' | 'paid'>('all');
+  const [visibleCount, setVisibleCount] = useState<number>(24);
   const [activeDetailCourse, setActiveDetailCourse] = useState<Course | null>(null);
 
   // Checkout modal state
@@ -51,6 +54,13 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
 
   // Active courses from service (live read so newly published admin courses appear immediately)
   const allCourses = courseService.getAllCourses().filter(c => c.status === 'published');
+  const collections = useMemo(() => {
+    const set = new Set<string>(['Elohim Academy Core']);
+    allCourses.forEach(c => {
+      if (c.providerCollection) set.add(c.providerCollection);
+    });
+    return Array.from(set);
+  }, [allCourses.length]);
 
   const userId = currentUser ? currentUser.id : 'guest-student';
 
@@ -71,8 +81,14 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
         const matchesTitle = course.title.toLowerCase().includes(q);
         const matchesDesc = course.description.toLowerCase().includes(q);
         const matchesInstructor = course.instructor.name.toLowerCase().includes(q);
+        const matchesCollection = (course.providerCollection || '').toLowerCase().includes(q);
         const matchesTags = course.learningOutcomes.some(o => o.toLowerCase().includes(q));
-        if (!matchesTitle && !matchesDesc && !matchesInstructor && !matchesTags) return false;
+        if (!matchesTitle && !matchesDesc && !matchesInstructor && !matchesCollection && !matchesTags) return false;
+      }
+      // Collection filter
+      if (selectedCollection !== 'all') {
+        const col = course.providerCollection || 'Elohim Academy Core';
+        if (col !== selectedCollection) return false;
       }
       // Category filter
       if (selectedCategory !== 'all' && course.category !== selectedCategory) return false;
@@ -84,7 +100,19 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
 
       return true;
     });
-  }, [allCourses, searchQuery, selectedCategory, selectedDifficulty, selectedPricing]);
+  }, [allCourses, searchQuery, selectedCategory, selectedDifficulty, selectedCollection, selectedPricing]);
+
+  const visibleCourses = filteredCourses.slice(0, visibleCount);
+
+  const handleOpenCourseDetails = (course: Course) => {
+    setActiveDetailCourse(course);
+    if (course.id.startsWith('mega-') && !megaCatalogService.isCatalogLoaded()) {
+      megaCatalogService.ensureCatalogLoaded().then(() => {
+        const hydrated = courseService.getCourseById(course.id);
+        if (hydrated) setActiveDetailCourse(hydrated);
+      });
+    }
+  };
 
   const handleEnrollOrOpen = (course: Course) => {
     const hasAccess = paymentService.hasCourseAccess(userId, course.id, course.accessType);
@@ -236,7 +264,10 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
           {(['all', 'beginner', 'intermediate', 'advanced'] as const).map(diff => (
             <button
               key={diff}
-              onClick={() => setSelectedDifficulty(diff)}
+              onClick={() => {
+                setSelectedDifficulty(diff);
+                setVisibleCount(24);
+              }}
               className={`px-3 py-1 rounded-lg text-xs font-medium capitalize transition border ${
                 selectedDifficulty === diff
                   ? 'bg-blue-600 text-white font-bold border-blue-500 shadow-sm'
@@ -246,6 +277,23 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
               {diff}
             </button>
           ))}
+
+          <div className="h-4 w-px bg-slate-800 mx-2 hidden md:block" />
+
+          <select
+            value={selectedCollection}
+            onChange={(e) => {
+              setSelectedCollection(e.target.value);
+              setVisibleCount(24);
+            }}
+            aria-label="Filter by Course Collection"
+            className="px-3 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-cyan-300"
+          >
+            <option value="all">All Collections ({allCourses.length} Courses)</option>
+            {collections.map(col => (
+              <option key={col} value={col}>{col}</option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -274,7 +322,9 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
               setSearchQuery('');
               setSelectedCategory('all');
               setSelectedDifficulty('all');
+              setSelectedCollection('all');
               setSelectedPricing('all');
+              setVisibleCount(24);
             }}
             className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-xl text-slate-200 transition"
           >
@@ -282,13 +332,15 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
           </button>
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredCourses.map(course => {
+          {visibleCourses.map(course => {
             const enrollment = userEnrollments.get(course.id);
             const isEnrolled = !!enrollment;
             const hasAccess = paymentService.hasCourseAccess(userId, course.id, course.accessType);
             const progressPct = enrollment?.progressPercentage || 0;
-            const totalLessons = course.modules.reduce((acc, m) => acc + m.lessons.length, 0);
+            const modCount = course.moduleCount ?? course.modules.length;
+            const totalLessons = course.lessonCount ?? course.modules.reduce((acc, m) => acc + m.lessons.length, 0);
             const priceTzs = course.priceTzs || (course.price ? course.price * 2600 : 65000);
 
             return (
@@ -341,7 +393,7 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                     <Clock className="w-3.5 h-3.5 text-cyan-400" />
                     <span>{course.estimatedDuration}</span>
                     <span className="text-slate-500">•</span>
-                    <span>{course.modules.length} Modules</span>
+                    <span>{modCount} Modules</span>
                     <span className="text-slate-500">•</span>
                     <span>{totalLessons} Lessons</span>
                   </div>
@@ -392,7 +444,7 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                   {/* Action Buttons */}
                   <div className="flex items-center gap-2 pt-1">
                     <button
-                      onClick={() => setActiveDetailCourse(course)}
+                      onClick={() => handleOpenCourseDetails(course)}
                       className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5"
                     >
                       <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
@@ -432,6 +484,17 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
             );
           })}
         </div>
+        {filteredCourses.length > visibleCount && (
+          <div className="flex items-center justify-center pt-4">
+            <button
+              onClick={() => setVisibleCount(v => v + 24)}
+              className="px-6 py-3 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-cyan-400 font-bold text-xs shadow-md transition"
+            >
+              Show More Courses ({filteredCourses.length - visibleCount} remaining of {filteredCourses.length})
+            </button>
+          </div>
+        )}
+        </>
       )}
 
       {/* Course Detail / Syllabus Preview Modal */}

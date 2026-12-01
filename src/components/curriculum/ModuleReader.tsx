@@ -316,10 +316,11 @@ export const ModuleReader: React.FC<ModuleReaderProps> = ({
                 </h2>
               </div>
 
-              {/* Embedded Lesson Video Player (Google Drive or Direct Video) */}
+              {/* Embedded Lesson Video Player (Google Drive, Direct Cloud MP4, or MEGA Reference) */}
               {(currentLesson.videoUrl || currentLesson.driveFileId) && (() => {
                 const rawUrl = currentLesson.videoUrl || (currentLesson.driveFileId ? `https://drive.google.com/file/d/${currentLesson.driveFileId}/preview` : '');
                 const isDrive = rawUrl.includes('drive.google.com');
+                const isMega = rawUrl.includes('mega.nz');
                 const embedUrl = isDrive && !rawUrl.includes('/preview')
                   ? rawUrl.replace(/\/view.*$/, '/preview')
                   : rawUrl;
@@ -328,35 +329,52 @@ export const ModuleReader: React.FC<ModuleReaderProps> = ({
                     <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800 text-xs">
                       <span className="font-semibold text-indigo-300 flex items-center gap-2">
                         <Video className="w-4 h-4 text-indigo-400" />
-                        <span>Lesson Video Lecture</span>
+                        <span>{isMega ? 'MEGA Cloud Lecture Source' : 'Lesson Video Lecture'}</span>
                       </span>
                       <a
-                        href={rawUrl.replace('/preview', '/view')}
+                        href={isDrive ? rawUrl.replace('/preview', '/view') : rawUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-[11px] text-cyan-400 hover:underline flex items-center gap-1"
                       >
-                        <span>Open in Drive</span>
+                        <span>{isMega ? 'Open in MEGA' : isDrive ? 'Open in Drive' : 'Open Media'}</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
-                    <div className="aspect-video w-full bg-black">
-                      {isDrive || embedUrl.includes('youtube.com') || embedUrl.includes('vimeo.com') ? (
-                        <iframe
-                          src={embedUrl}
-                          title={currentLesson.title}
-                          className="w-full h-full border-0"
-                          allow="autoplay; encrypted-media; fullscreen"
-                          allowFullScreen
-                        />
-                      ) : (
-                        <video
-                          src={embedUrl}
-                          controls
-                          className="w-full h-full object-contain"
-                        />
-                      )}
-                    </div>
+                    {isMega ? (
+                      <div className="p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/60 text-center space-y-3">
+                        <p className="text-xs text-slate-300 max-w-lg mx-auto">
+                          This lecture is hosted on your official MEGA Cloud Repository. Launch it directly in MEGA or open the course&apos;s <strong>Video Classroom</strong> in the sidebar to stream locally with interactive checkpoints.
+                        </p>
+                        <a
+                          href={rawUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow-md"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Open Video Lecture in MEGA</span>
+                        </a>
+                      </div>
+                    ) : (
+                      <div className="aspect-video w-full bg-black">
+                        {isDrive || embedUrl.includes('youtube.com') || embedUrl.includes('vimeo.com') ? (
+                          <iframe
+                            src={embedUrl}
+                            title={currentLesson.title}
+                            className="w-full h-full border-0"
+                            allow="autoplay; encrypted-media; fullscreen"
+                            allowFullScreen
+                          />
+                        ) : (
+                          <video
+                            src={embedUrl}
+                            controls
+                            className="w-full h-full object-contain"
+                          />
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })()}

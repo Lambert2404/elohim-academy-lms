@@ -55,6 +55,7 @@ import { whatsappService, OFFICIAL_WHATSAPP_PHONE, OFFICIAL_WHATSAPP_LINK } from
 import { emailService, type EmailLogRecord } from '../../services/emailService';
 import { storageService, type StorageMetrics, type StorageBucket } from '../../services/storageService';
 import { telemetryService, type SubsystemHealth, type SystemErrorLog } from '../../services/telemetryService';
+import { megaCatalogService } from '../../services/megaCatalogService';
 import { CourseBuilderModal } from './CourseBuilderModal';
 import { AdminAuthGate } from './AdminAuthGate';
 
@@ -117,9 +118,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [waConfig, setWaConfig] = useState<WhatsAppConfig>(whatsappService.getConfig());
   const [waLogs, setWaLogs] = useState<WhatsAppNotification[]>([]);
 
-  // Course Builder Modal State
+  // Course Builder & Directory Filter State
   const [builderOpen, setBuilderOpen] = useState(false);
   const [courseToEdit, setCourseToEdit] = useState<Course | null>(null);
+  const [adminCourseSearch, setAdminCourseSearch] = useState('');
+  const [adminCollectionFilter, setAdminCollectionFilter] = useState('all');
+  const [adminCourseLimit, setAdminCourseLimit] = useState(24);
+
+  // MEGA Lesson Media Uploader State
+  const [selectedMegaCourseId, setSelectedMegaCourseId] = useState('mega-ET8glLzR');
+  const [selectedMegaLessonId, setSelectedMegaLessonId] = useState('');
+  const [megaUploadMsg, setMegaUploadMsg] = useState<string | null>(null);
+  const [isUploadingMegaMedia, setIsUploadingMegaMedia] = useState(false);
+  const [megaLoadedTick, setMegaLoadedTick] = useState(0);
 
   // Google Drive Importer State
   const [driveFolderInput, setDriveFolderInput] = useState('https://drive.google.com/drive/folders/10pMbnZwOCaDoqImdtXMWCn59Fu7BMDOF');
@@ -441,6 +452,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setIsUploadingTestFile(false);
   };
 
+  const handleMegaLessonFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedMegaLessonId) return;
+
+    setIsUploadingMegaMedia(true);
+    setMegaUploadMsg(null);
+    const cleanPath = `mega-courses/${selectedMegaCourseId}/${selectedMegaLessonId}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+    const res = await storageService.uploadAsset({
+      bucket: 'eloheim-course-assets',
+      path: cleanPath,
+      file,
+      contentType: file.type
+    });
+
+    if (res.ok) {
+      megaCatalogService.attachUploadedMedia(selectedMegaLessonId, res.publicUrl, file.name);
+      setMegaUploadMsg(`Uploaded & bound "${file.name}" to lesson ${selectedMegaLessonId}!\nActive Stream URL: ${res.publicUrl}`);
+      setMegaLoadedTick(t => t + 1);
+    } else {
+      setMegaUploadMsg(`Upload failed: ${res.error || 'Storage error'}`);
+    }
+    setIsUploadingMegaMedia(false);
+  };
+
   if (!isAuthorized) {
     return (
       <AdminAuthGate
@@ -622,7 +657,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           { id: 'emails', label: `Email Desk & Reports`, icon: Mail },
           { id: 'instructors', label: `Faculty & Staff`, icon: GraduationCap },
           { id: 'whatsapp', label: `WhatsApp Desk`, icon: MessageSquare },
-          { id: 'drive', label: `Drive Importer`, icon: FolderDown },
+          { id: 'drive', label: `Drive & MEGA Importer`, icon: FolderDown },
           { id: 'analytics', label: `Analytics`, icon: BarChart3 },
           { id: 'students', label: `Cohort (${users.length})`, icon: Users },
           { id: 'certificates', label: `Certificates (${allCerts.length})`, icon: Award },
@@ -649,26 +684,68 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* TAB 1: COURSES MANAGEMENT */}
-      {activeTab === 'courses' && (
+      {activeTab === 'courses' && (() => {
+        const collections = Array.from(new Set(courses.map(c => c.providerCollection || 'Elohim Academy Core')));
+        const filteredAdminCourses = courses.filter(c => {
+          if (adminCollectionFilter !== 'all' && (c.providerCollection || 'Elohim Academy Core') !== adminCollectionFilter) return false;
+          if (adminCourseSearch.trim()) {
+            const q = adminCourseSearch.toLowerCase();
+            return c.title.toLowerCase().includes(q) || (c.providerCollection || '').toLowerCase().includes(q) || c.category.toLowerCase().includes(q);
+          }
+          return true;
+        });
+        const shownAdminCourses = filteredAdminCourses.slice(0, adminCourseLimit);
+        return (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">Active Curriculum Directory</h2>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Active Curriculum Directory ({filteredAdminCourses.length} of {courses.length} Courses)
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Manage foundational Elohim Academy courses. No mock or sample demo courses are permitted.
+                Each course from the MEGA archive is isolated independently by its exact folder name (zero cross-course mixing).
               </p>
             </div>
             <button
               onClick={handleOpenNewCourse}
-              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition"
+              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Course</span>
             </button>
           </div>
 
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={adminCourseSearch}
+                onChange={(e) => {
+                  setAdminCourseSearch(e.target.value);
+                  setAdminCourseLimit(24);
+                }}
+                placeholder="Search 130+ courses by title, category, or MEGA folder collection..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs"
+              />
+            </div>
+            <select
+              value={adminCollectionFilter}
+              onChange={(e) => {
+                setAdminCollectionFilter(e.target.value);
+                setAdminCourseLimit(24);
+              }}
+              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold"
+            >
+              <option value="all">All Collections ({courses.length})</option>
+              {collections.map(col => (
+                <option key={col} value={col}>{col}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {courses.map(course => (
+            {shownAdminCourses.map(course => (
               <div
                 key={course.id}
                 className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between overflow-hidden"
@@ -713,7 +790,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
 
                   <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                    <span className="text-slate-500">{course.modules.length} Modules</span>
+                    <span className="text-slate-500">
+                      {course.moduleCount ?? course.modules.length} Modules
+                      {course.lessonCount ? ` • ${course.lessonCount} Lessons` : ''}
+                    </span>
                     <div className="flex items-center gap-2">
                       {onOpenCourse && (
                         <button
@@ -802,8 +882,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             ))}
           </div>
+          {filteredAdminCourses.length > adminCourseLimit && (
+            <div className="text-center pt-2">
+              <button
+                onClick={() => setAdminCourseLimit(l => l + 24)}
+                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold border border-slate-700 transition"
+              >
+                Show More Courses ({filteredAdminCourses.length - adminCourseLimit} remaining)
+              </button>
+            </div>
+          )}
         </div>
-      )}
+        );
+      })()}
 
       {/* TAB 2: PAYMENTS & MOBILE MONEY MANAGEMENT */}
       {activeTab === 'payments' && (
@@ -1691,6 +1782,111 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
           )}
+
+          {/* MEGA Cloud Course Media Uploader */}
+          <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">
+                  MEGA Repository Integration (129 Extracted Courses)
+                </span>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  MEGA Lecture Media Uploader & Cloud Sync
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Select any extracted MEGA course &amp; lesson and upload its MP4/PDF directly to Supabase Cloud Storage (`eloheim-course-assets`) for native HTML5 in-browser streaming.
+                </p>
+              </div>
+              {!megaCatalogService.isCatalogLoaded() && (
+                <button
+                  onClick={() => megaCatalogService.ensureCatalogLoaded().then(() => setMegaLoadedTick(t => t + 1))}
+                  className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0"
+                >
+                  Load MEGA Lesson Index
+                </button>
+              )}
+            </div>
+
+            {(() => {
+              void megaLoadedTick;
+              const megaCourses = courses.filter(c => c.id.startsWith('mega-'));
+              const activeMegaMods = megaCatalogService.getCourseModulesSync(selectedMegaCourseId);
+              const flatMegaLessons = activeMegaMods.flatMap(m => m.lessons.map(l => ({ ...l, moduleTitle: m.title })));
+
+              return (
+                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold uppercase text-slate-400">
+                        1. Select MEGA Course ({megaCourses.length} independent courses)
+                      </label>
+                      <select
+                        value={selectedMegaCourseId}
+                        onChange={(e) => {
+                          setSelectedMegaCourseId(e.target.value);
+                          setSelectedMegaLessonId('');
+                          if (!megaCatalogService.isCatalogLoaded()) {
+                            megaCatalogService.ensureCatalogLoaded().then(() => setMegaLoadedTick(t => t + 1));
+                          }
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                      >
+                        {megaCourses.map(mc => (
+                          <option key={mc.id} value={mc.id}>
+                            {mc.title} ({mc.videoCount || 0} vids)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold uppercase text-slate-400">
+                        2. Select Target Lesson ({flatMegaLessons.length} lessons loaded)
+                      </label>
+                      <select
+                        value={selectedMegaLessonId}
+                        onChange={(e) => setSelectedMegaLessonId(e.target.value)}
+                        onFocus={() => {
+                          if (!megaCatalogService.isCatalogLoaded()) {
+                            megaCatalogService.ensureCatalogLoaded().then(() => setMegaLoadedTick(t => t + 1));
+                          }
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                      >
+                        <option value="">-- Choose a Lesson to Upload Video/PDF --</option>
+                        {flatMegaLessons.map(l => (
+                          <option key={l.id} value={l.id}>
+                            [{l.moduleTitle}] {l.title} {megaCatalogService.getUploadedMediaUrl(l.id) ? '✓ (Uploaded)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {selectedMegaLessonId && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-800">
+                      <input
+                        type="file"
+                        accept="video/*,.mp4,.mkv,.webm,.pdf"
+                        disabled={isUploadingMegaMedia}
+                        onChange={handleMegaLessonFileUpload}
+                        className="flex-1 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-cyan-500 file:text-slate-950 hover:file:bg-cyan-400 cursor-pointer"
+                      />
+                      <span className="text-[11px] text-slate-400">
+                        Target bucket: <code className="text-cyan-400">eloheim-course-assets</code>
+                      </span>
+                    </div>
+                  )}
+
+                  {megaUploadMsg && (
+                    <div className="p-3 rounded-lg bg-slate-900 border border-cyan-500/40 text-xs font-mono text-cyan-300 whitespace-pre-wrap">
+                      {megaUploadMsg}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
         </div>
       )}
 

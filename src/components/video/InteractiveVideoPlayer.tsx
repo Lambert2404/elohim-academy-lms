@@ -20,7 +20,9 @@ import {
   Bookmark,
   StickyNote,
   Save,
-  Trash2
+  Trash2,
+  Upload,
+  Video
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -42,7 +44,31 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const isDriveVideo = lesson.videoUrl.includes('drive.google.com');
+  const [localVideoUrl, setLocalVideoUrl] = useState<string | null>(null);
+  const effectiveVideoUrl = localVideoUrl || lesson.videoUrl;
+  const isDriveVideo = effectiveVideoUrl.includes('drive.google.com');
+  const isMegaReferenceOnly = effectiveVideoUrl.includes('mega.nz');
+
+  useEffect(() => {
+    return () => {
+      if (localVideoUrl) {
+        URL.revokeObjectURL(localVideoUrl);
+      }
+    };
+  }, [localVideoUrl]);
+
+  useEffect(() => {
+    setLocalVideoUrl(null);
+    setIsPlaying(false);
+  }, [lesson.id]);
+
+  const handleLoadLocalMp4 = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (localVideoUrl) URL.revokeObjectURL(localVideoUrl);
+    const objUrl = URL.createObjectURL(file);
+    setLocalVideoUrl(objUrl);
+  };
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(savedPosition);
@@ -245,15 +271,73 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
         <div className="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden">
           {isDriveVideo ? (
             <iframe
-              src={lesson.videoUrl}
+              src={effectiveVideoUrl}
               className="w-full h-full border-0"
               allow="autoplay; fullscreen"
               title={lesson.title}
             />
+          ) : isMegaReferenceOnly ? (
+            <div className="w-full h-full bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/70 p-6 sm:p-10 flex flex-col items-center justify-center text-center space-y-4 overflow-y-auto">
+              <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                <Video className="w-7 h-7" />
+              </div>
+              <div className="space-y-1.5 max-w-xl">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                  MEGA Cloud Source Reference
+                </span>
+                <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
+                  {lesson.title}
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {lesson.description}
+                </p>
+                <p className="text-[11px] text-slate-400 leading-relaxed pt-1">
+                  MEGA encrypted links cannot play directly inside standard HTML5 video tags until uploaded to Cloud Storage or loaded locally. Open the lecture in MEGA or select your downloaded <code>.mp4</code> below to stream with interactive checkpoints.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                <a
+                  href={lesson.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open Lecture in MEGA</span>
+                </a>
+
+                <label className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Load Local MP4 to Stream</span>
+                  <input
+                    type="file"
+                    accept="video/*,.mp4,.mkv,.webm,.mov"
+                    onChange={handleLoadLocalMp4}
+                    className="hidden"
+                  />
+                </label>
+
+                {lesson.checkpoints.length > 0 && (
+                  <button
+                    onClick={() => {
+                      const nextCp = lesson.checkpoints.find(c => !finishedCheckpoints.has(c.id)) || lesson.checkpoints[0];
+                      setActiveCheckpoint(nextCp);
+                      setSelectedOption(null);
+                      setCheckpointSubmitted(false);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 font-semibold text-xs flex items-center gap-1.5 transition"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                    <span>Launch Interactive Checkpoints ({finishedCheckpoints.size}/{lesson.checkpoints.length})</span>
+                  </button>
+                )}
+              </div>
+            </div>
           ) : (
             <video
               ref={videoRef}
-              src={lesson.videoUrl}
+              src={effectiveVideoUrl}
               poster={lesson.thumbnailUrl}
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={() => {
@@ -354,7 +438,7 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
 
         {/* Video Player Control Bar */}
         <div className="bg-slate-900/95 border-t border-slate-800 px-4 py-2.5 flex flex-col gap-2 select-none z-10">
-          {!isDriveVideo ? (
+          {!isDriveVideo && !isMegaReferenceOnly ? (
             <>
               {/* Progress Timeline with Checkpoint Dots */}
               <div className="relative flex items-center group">
@@ -444,6 +528,29 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
                 </div>
               </div>
             </>
+          ) : isMegaReferenceOnly ? (
+            /* MEGA Reference Actions Toolbar */
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 font-semibold border border-rose-400/30 text-[11px]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  MEGA Cloud Indexed Lecture
+                </span>
+                <span className="text-slate-400 font-mono text-[11px]">
+                  Est. Duration: {formatSeconds(lesson.durationSeconds)}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => onCompleteVideo(checkpointPoints)}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition inline-flex items-center gap-1.5 shadow-xs"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Mark Lecture Completed
+                </button>
+              </div>
+            </div>
           ) : (
             /* Google Drive Direct Actions Toolbar */
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">

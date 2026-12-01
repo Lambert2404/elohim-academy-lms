@@ -66,6 +66,8 @@ export interface CourseLesson {
   driveDownloadUrl?: string;
   resources?: LessonResourceItem[];
   checkpoints?: VideoCheckpoint[];
+  megaHandle?: string;
+  fileSizeBytes?: number;
   labId?: number; // Optional link to network/security simulator lab
   order: number;
   isFreePreview?: boolean;
@@ -125,6 +127,16 @@ export interface Course {
   featured?: boolean;
   enrollmentCount?: number;
   rating?: number;
+  // Optional MEGA Cloud Repository Source Metadata (strictly per-course isolated)
+  megaFolderUrl?: string;
+  megaHandle?: string;
+  megaPath?: string;
+  providerCollection?: string;
+  videoCount?: number;
+  docCount?: number;
+  moduleCount?: number;
+  lessonCount?: number;
+  totalSizeFormatted?: string;
 }
 
 export interface CourseEnrollment {

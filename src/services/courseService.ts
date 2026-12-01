@@ -7,8 +7,10 @@ import type {
 import type { VideoLesson } from '../types/video';
 import { allModules } from '../data/modulesData';
 import { allVideoLessons } from '../data/videoLessonsData';
+import { megaCatalogService } from './megaCatalogService';
 
 const STORAGE_COURSES_KEY = 'elohim_lms_courses_v2';
+const STORAGE_MEGA_OVERRIDES_KEY = 'elohim_lms_mega_overrides_v1';
 const STORAGE_ENROLLMENTS_KEY = 'elohim_lms_enrollments_v2';
 
 // Build initial seed modules from allModules (Course 1)
@@ -156,16 +158,25 @@ function getInitialCourses(): Course[] {
   ];
 }
 
+function getMegaOverrides(): Record<string, Partial<Course>> {
+  try {
+    const raw = localStorage.getItem(STORAGE_MEGA_OVERRIDES_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
 function getStoredCourses(): Course[] {
+  let coreAndCustom: Course[] = [];
   try {
     const raw = localStorage.getItem(STORAGE_COURSES_KEY);
     if (raw) {
       const parsed: Course[] = JSON.parse(raw);
-      // Exclude only legacy hardcoded seed demo courses if any remain in older storage
       const legacyDemoIds = new Set(['course-python-demo', 'course-sample-01', 'course-demo-01']);
-      const valid = parsed.filter(c => c.id && !legacyDemoIds.has(c.id));
+      const valid = parsed.filter(c => c.id && !c.id.startsWith('mega-') && !legacyDemoIds.has(c.id));
       if (valid.length > 0) {
-        return valid.map(c => {
+        coreAndCustom = valid.map(c => {
           if (!c.accessType) {
             c.accessType = c.isFree ? 'free' : 'paid';
           }
@@ -185,14 +196,63 @@ function getStoredCourses(): Course[] {
     console.error('Failed to read courses from storage', e);
   }
 
-  const initial = getInitialCourses();
-  localStorage.setItem(STORAGE_COURSES_KEY, JSON.stringify(initial));
-  return initial;
+  if (coreAndCustom.length === 0) {
+    coreAndCustom = getInitialCourses();
+    try {
+      localStorage.setItem(STORAGE_COURSES_KEY, JSON.stringify(coreAndCustom));
+    } catch {}
+  }
+
+  // Merge all 129 genuine independent MEGA courses cleanly without bloating localStorage
+  const overrides = getMegaOverrides();
+  const megaCourses = megaCatalogService
+    .getIndexedMegaCourses()
+    .filter(mc => !(overrides[mc.id] as any)?._deleted)
+    .map(mc => {
+      const ov = overrides[mc.id];
+      const hydratedModules = ov?.modules && ov.modules.length > 0
+        ? ov.modules
+        : megaCatalogService.getCourseModulesSync(mc.id, ov?.title || mc.title);
+      return {
+        ...mc,
+        ...(ov || {}),
+        modules: hydratedModules
+      };
+    });
+
+  return [...coreAndCustom, ...megaCourses];
 }
 
 function saveCourses(courses: Course[]): void {
   try {
-    localStorage.setItem(STORAGE_COURSES_KEY, JSON.stringify(courses));
+    const coreAndCustom = courses.filter(c => !c.id.startsWith('mega-'));
+    localStorage.setItem(STORAGE_COURSES_KEY, JSON.stringify(coreAndCustom));
+
+    // Persist lightweight overrides for MEGA courses (avoiding massive duplicate JSON in localStorage)
+    const existingOverrides = getMegaOverrides();
+    const megaMap: Record<string, Partial<Course>> = {};
+    // Preserve any _deleted tombstones
+    Object.entries(existingOverrides).forEach(([id, val]) => {
+      if ((val as any)?._deleted) megaMap[id] = val;
+    });
+    courses.filter(c => c.id.startsWith('mega-')).forEach(c => {
+      megaMap[c.id] = {
+        title: c.title,
+        subtitle: c.subtitle,
+        description: c.description,
+        status: c.status,
+        isFree: c.isFree,
+        accessType: c.accessType,
+        price: c.price,
+        priceTzs: c.priceTzs,
+        enrollmentCount: c.enrollmentCount,
+        approvedAt: c.approvedAt,
+        approvedBy: c.approvedBy,
+        publishedAt: c.publishedAt,
+        updatedAt: c.updatedAt
+      };
+    });
+    localStorage.setItem(STORAGE_MEGA_OVERRIDES_KEY, JSON.stringify(megaMap));
   } catch (e) {
     console.error('Failed to save courses', e);
   }
@@ -308,10 +368,16 @@ export const courseService = {
   },
 
   deleteCourse(courseId: string): boolean {
-    const courses = getStoredCourses();
-    const filtered = courses.filter(c => c.id !== courseId);
-    if (filtered.length === courses.length) return false;
-    saveCourses(filtered);
+    if (courseId.startsWith('mega-')) {
+      const overrides = getMegaOverrides();
+      overrides[courseId] = { ...(overrides[courseId] || {}), _deleted: true } as any;
+      localStorage.setItem(STORAGE_MEGA_OVERRIDES_KEY, JSON.stringify(overrides));
+    } else {
+      const courses = getStoredCourses();
+      const filtered = courses.filter(c => c.id !== courseId);
+      if (filtered.length === courses.length) return false;
+      saveCourses(filtered);
+    }
 
     // Purge stale enrollments referencing the deleted course
     const enrollments = getStoredEnrollments();
@@ -325,10 +391,11 @@ export const courseService = {
   ensureDefaultEnrollments(userId: string): CourseEnrollment[] {
     const existing = this.getUserEnrollments(userId);
     if (existing.length === 0) {
-      const freePublished = this.getAllCourses().filter(
-        c => c.status === 'published' && c.accessType === 'free'
-      );
-      freePublished.forEach(c => this.enrollStudent(userId, c.id));
+      // Auto-enroll ONLY in flagship free starter course so dashboard isn't flooded with 130 courses
+      const starterCourse = this.getCourseById('course-net-01');
+      if (starterCourse && starterCourse.status === 'published' && starterCourse.accessType === 'free') {
+        this.enrollStudent(userId, starterCourse.id);
+      }
     }
     return this.getUserEnrollments(userId);
   },
@@ -463,8 +530,10 @@ export const courseService = {
 
     // Calculate percentage if course is found
     const course = this.getCourseById(courseId);
-    if (course && course.modules.length > 0) {
-      const totalLessons = course.modules.reduce((sum, m) => sum + m.lessons.length, 0);
+    if (course && (course.modules.length > 0 || (course.lessonCount && course.lessonCount > 0))) {
+      const totalLessons = course.modules.length > 0
+        ? course.modules.reduce((sum, m) => sum + m.lessons.length, 0)
+        : (course.lessonCount || 1);
       if (totalLessons > 0) {
         const completedCount = merged.completedLessonIds.length;
         merged.progressPercentage = Math.min(100, Math.round((completedCount / totalLessons) * 100));
@@ -499,6 +568,10 @@ export const courseService = {
     const course = this.getCourseById(courseId);
     if (!course) return [];
 
+    if (courseId.startsWith('mega-')) {
+      return megaCatalogService.getCourseVideosSync(courseId, course);
+    }
+
     const extracted: VideoLesson[] = [];
     (course.modules || []).forEach((m, mIdx) => {
       (m.lessons || []).forEach((l, lIdx) => {
@@ -532,8 +605,9 @@ export const courseService = {
     if (course.id === 'course-cyber-net-02') {
       return ['videos', 'thm_labs', 'curriculum', 'resources', 'exam'];
     }
-    const hasVideos = (course.modules || []).some(m => 
-      (m.lessons || []).some(l => l.contentType === 'video' || l.videoUrl || l.drivePreviewUrl)
+    const hasVideos = Boolean(
+      (course.videoCount && course.videoCount > 0) ||
+      (course.modules || []).some(m => (m.lessons || []).some(l => l.contentType === 'video' || l.videoUrl || l.drivePreviewUrl))
     );
     const features: ('curriculum' | 'videos' | 'simulator' | 'labs' | 'thm_labs' | 'resources' | 'exam')[] = ['curriculum'];
     if (hasVideos) {
@@ -566,7 +640,11 @@ export const courseService = {
 
     const enrollment = this.getCourseEnrollment(userId, courseId);
     const course = this.getCourseById(courseId);
-    const totalLessons = course ? course.modules.reduce((sum, m) => sum + m.lessons.length, 0) : 1;
+    const totalLessons = course
+      ? (course.modules.length > 0
+          ? course.modules.reduce((sum, m) => sum + m.lessons.length, 0)
+          : (course.lessonCount || 1))
+      : 1;
     const completedLessons = enrollment?.completedLessonIds.length || 0;
     const percentage = enrollment?.progressPercentage ?? Math.min(100, Math.round((completedLessons / Math.max(totalLessons, 1)) * 100));
 

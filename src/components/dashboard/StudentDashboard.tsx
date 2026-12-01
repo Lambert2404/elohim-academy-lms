@@ -37,7 +37,7 @@ interface StudentDashboardProps {
   onOpenSimulator: () => void;
   onOpenVideos?: () => void;
   onOpenResources?: () => void;
-  onSelectCourse?: (courseId: string) => void;
+  onSelectCourse?: (courseId: string, startLesson?: boolean) => void;
   onOpenCatalog?: () => void;
 }
 
@@ -143,10 +143,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const handleLaunchCourse = (courseId: string) => {
     if (onSelectCourse) {
-      onSelectCourse(courseId);
+      onSelectCourse(courseId, true);
+      return;
     }
     const targetCourseState = progressService.getCourseState(userId, courseId);
-    if (courseId === 'course-cyber-net-02') {
+    const targetCourse = allCourses.find(c => c.id === courseId);
+    if (courseId === 'course-cyber-net-02' || (targetCourse && (targetCourse.videoCount || 0) > 0)) {
       if (onOpenVideos) onOpenVideos();
     } else {
       onOpenModule(targetCourseState.currentModuleId || 1);

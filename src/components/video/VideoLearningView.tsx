@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
-import { Play, CheckCircle2, ArrowLeft, Video, Layers, BookOpen } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Play, CheckCircle2, ArrowLeft, Video, Layers, BookOpen, ExternalLink } from 'lucide-react';
 import type { VideoLesson } from '../../types/video';
 import type { Course } from '../../types/course';
 import { InteractiveVideoPlayer } from './InteractiveVideoPlayer';
 import { progressService } from '../../services/progressService';
 import { courseService } from '../../services/courseService';
+import { megaCatalogService } from '../../services/megaCatalogService';
 import type { UserProfile } from '../../types/auth';
 
 interface VideoLearningViewProps {
@@ -21,9 +22,27 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
   onBackToCourse
 }) => {
   const [activeVideo, setActiveVideo] = useState<VideoLesson | null>(null);
+  const [selectedModuleFilter, setSelectedModuleFilter] = useState<number | 'all'>('all');
+  const [visibleLimit, setVisibleLimit] = useState(24);
+  const [catalogTick, setCatalogTick] = useState(0);
+
+  useEffect(() => {
+    setActiveVideo(null);
+    setSelectedModuleFilter('all');
+    setVisibleLimit(24);
+    if (course.id.startsWith('mega-') && !megaCatalogService.isCatalogLoaded()) {
+      megaCatalogService.ensureCatalogLoaded().then(() => setCatalogTick(t => t + 1));
+    }
+  }, [course.id]);
 
   const userId = currentUser ? currentUser.id : 'guest-student';
-  const videos = useMemo(() => courseService.getCourseVideos(course.id), [course.id]);
+  const videos = useMemo(() => courseService.getCourseVideos(course.id), [course.id, catalogTick]);
+  const moduleIds = useMemo(() => Array.from(new Set(videos.map(v => v.moduleId))).sort((a, b) => a - b), [videos]);
+  const filteredVideos = useMemo(() => {
+    if (selectedModuleFilter === 'all') return videos;
+    return videos.filter(v => v.moduleId === selectedModuleFilter);
+  }, [videos, selectedModuleFilter]);
+  const displayedVideos = filteredVideos.slice(0, visibleLimit);
 
   const handleSelectVideo = (video: VideoLesson) => {
     setActiveVideo(video);
@@ -99,11 +118,52 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
               <p className="text-sm text-slate-300 leading-relaxed">
                 {course.subtitle || 'Learn core concepts visually with timeline-based checkpoints. Videos pause automatically at key timestamps to test your comprehension with interactive questions.'}
               </p>
-              <div className="text-xs text-slate-400 font-mono pt-1">
-                {videos.length} Interactive Video Lectures Available for this Course
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="text-xs text-slate-400 font-mono">
+                  {videos.length} Interactive Video Lectures Available for this Course
+                </div>
+                {course.megaFolderUrl && (
+                  <a
+                    href={course.megaFolderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 text-xs font-semibold transition"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open Source Folder in MEGA</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>
+
+          {/* Module Section Filter Bar */}
+          {moduleIds.length > 1 && (
+            <div className="flex items-center justify-between flex-wrap gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
+                <Layers className="w-4 h-4 text-indigo-400" />
+                <span>Filter by Course Module:</span>
+              </div>
+              <select
+                value={selectedModuleFilter}
+                onChange={(e) => {
+                  setSelectedModuleFilter(e.target.value === 'all' ? 'all' : Number(e.target.value));
+                  setVisibleLimit(24);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100"
+              >
+                <option value="all">All Modules ({videos.length} Lectures)</option>
+                {moduleIds.map(mId => {
+                  const modTitle = course.modules?.find(m => Number(m.id) === mId)?.title;
+                  return (
+                    <option key={mId} value={mId}>
+                      {modTitle ? modTitle : `Module ${mId}`}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          )}
 
           {/* Videos Grid or Empty State */}
           {videos.length === 0 ? (
@@ -112,10 +172,14 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
                 <BookOpen className="w-7 h-7" />
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Reading & Hands-On Lab Curriculum
+                {course.id.startsWith('mega-') && !megaCatalogService.isCatalogLoaded()
+                  ? 'Loading Course Video Classroom...'
+                  : 'Reading & Hands-On Lab Curriculum'}
               </h3>
               <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                "{course.title}" is structured around interactive modules, visual architecture diagrams, and virtual practical labs rather than video stream lectures.
+                {course.id.startsWith('mega-') && !megaCatalogService.isCatalogLoaded()
+                  ? `Fetching extracted modules and video checkpoints for "${course.title}"...`
+                  : `"${course.title}" is structured around interactive modules, visual architecture diagrams, and virtual practical labs rather than video stream lectures.`}
               </p>
               {onNavigateToModule && (
                 <button
@@ -127,8 +191,9 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {videos.map((video) => {
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {displayedVideos.map((video) => {
                 const videoState = progressService.getVideoProgress(userId, video.id, course.id);
                 const isCompleted = videoState?.isCompleted || false;
                 const savedPos = videoState?.lastPositionSeconds || 0;
@@ -208,6 +273,17 @@ export const VideoLearningView: React.FC<VideoLearningViewProps> = ({
                 );
               })}
             </div>
+            {filteredVideos.length > visibleLimit && (
+              <div className="text-center pt-4">
+                <button
+                  onClick={() => setVisibleLimit(v => v + 24)}
+                  className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 font-bold text-xs border border-slate-700 transition"
+                >
+                  Load More Lectures ({filteredVideos.length - visibleLimit} remaining)
+                </button>
+              </div>
+            )}
+            </>
           )}
         </>
       )}
