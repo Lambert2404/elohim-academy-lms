@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import type { FinalExamResult } from '../../types/user';
 import { Award, CheckCircle2, Printer, X, ShieldCheck, QrCode, Download, Loader2 } from 'lucide-react';
 import { getBrandConfig } from '../../config/brandConfig';
+import { BrandLogo } from '../common/BrandLogo';
 import { certificateService, getAppVerificationUrl } from '../../services/certificateService';
 import type { IssuedCertificate } from '../../types/brand';
 
@@ -125,77 +126,77 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           </div>
         </div>
 
-        {/* Certificate Canvas */}
-        <div className="p-8 bg-slate-950 flex items-center justify-center">
+        {/* Certificate Printable Paper (Crisp White/Light Formal Layout) */}
+        <div className="p-5 sm:p-8 bg-slate-100 dark:bg-slate-950/90 flex items-center justify-center overflow-y-auto max-h-[82vh]">
           <div
             id="printable-certificate"
             ref={certRef}
-            className="w-full max-w-3xl bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 border-4 border-cyan-500/40 rounded-2xl p-10 text-center relative shadow-2xl overflow-hidden"
+            className="w-full max-w-3xl bg-white text-slate-900 border-4 border-slate-900 rounded-xl p-8 sm:p-10 text-center relative shadow-2xl overflow-hidden"
           >
-            {/* Elegant Background Accents */}
-            <div className="absolute top-0 left-0 w-40 h-40 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 right-0 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+            {/* Inner Formal Double Border & Architectural Corner Brackets */}
+            <div className="absolute inset-2.5 border border-cyan-700/40 rounded-lg pointer-events-none" />
+            <div className="absolute top-2.5 left-2.5 w-6 h-6 border-t-4 border-l-4 border-cyan-700 rounded-tl-md pointer-events-none" />
+            <div className="absolute top-2.5 right-2.5 w-6 h-6 border-t-4 border-r-4 border-cyan-700 rounded-tr-md pointer-events-none" />
+            <div className="absolute bottom-2.5 left-2.5 w-6 h-6 border-b-4 border-l-4 border-cyan-700 rounded-bl-md pointer-events-none" />
+            <div className="absolute bottom-2.5 right-2.5 w-6 h-6 border-b-4 border-r-4 border-cyan-700 rounded-br-md pointer-events-none" />
 
             {/* Institution Header */}
-            <div className="mb-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-800/80 text-cyan-300 text-xs font-semibold tracking-wider uppercase mb-2">
-                <Award className="w-3.5 h-3.5" />
-                {brand.academyName}
-              </div>
-              <h1 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-300 to-cyan-200 uppercase tracking-widest">
+            <div className="mb-4 relative z-10 flex flex-col items-center">
+              <BrandLogo size="md" tone="light" showSlogan={false} className="mb-3" />
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 uppercase tracking-widest">
                 Certificate of Completion
               </h1>
-              <p className="text-xs text-slate-400 italic mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 {brand.tagline}
               </p>
             </div>
 
-            <div className="w-24 h-0.5 bg-gradient-to-r from-transparent via-cyan-500 to-transparent mx-auto my-4" />
+            <div className="w-28 h-0.5 bg-gradient-to-r from-transparent via-cyan-700 to-transparent mx-auto my-4" />
 
             {/* Body */}
-            <p className="text-xs text-slate-400 uppercase tracking-wider mb-2">
+            <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-widest mb-2">
               This is to certify that
             </p>
 
-            <h2 className="text-2xl font-bold text-white mb-3 tracking-wide border-b border-slate-800 pb-2 inline-block px-8">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 mb-3 tracking-wide border-b-2 border-slate-200 pb-2 inline-block px-8">
               {result.studentName}
             </h2>
 
-            <p className="text-xs text-slate-300 max-w-lg mx-auto leading-relaxed mb-4">
+            <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed mb-4">
               {courseId === 'course-net-01'
                 ? 'has successfully completed all 17 curriculum modules, passed 13 guided practical network labs, and demonstrated practical competency in the comprehensive final assessment for:'
                 : 'has successfully completed all required curriculum modules, practical checkpoints, and demonstrated verified proficiency in the comprehensive final assessment for:'}
             </p>
 
-            <div className="text-lg font-bold text-cyan-300 mb-1">
+            <div className="text-lg font-extrabold text-cyan-800 mb-1">
               {courseTitle}
             </div>
-            <div className="text-xs text-slate-400 mb-6">
+            <div className="text-xs text-slate-500 mb-6">
               {courseDescription || (courseId === 'course-net-01'
                 ? '22 Learning Hours • OSI & TCP/IP Architecture, IPv4 Subnetting, Ethernet MAC Forwarding, Layer 3 Routing, DHCP, DNS, and Diagnostic Troubleshooting.'
-                : 'Elohim Academy Official Course Certificate • Verified Practical Curriculum Standard')}
+                : 'Elohim Academy Verified Practical Curriculum Standard')}
             </div>
 
             {/* Credential Details Grid */}
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-800/80 text-left text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-left text-xs">
               <div>
                 <span className="block text-slate-500 text-[10px] uppercase font-mono">Date Issued</span>
-                <span className="text-slate-200 font-medium">{result.completedAt}</span>
+                <span className="text-slate-900 font-semibold">{result.completedAt}</span>
               </div>
 
-              <div className="text-center">
+              <div className="sm:text-center">
                 <span className="block text-slate-500 text-[10px] uppercase font-mono">Academic Score</span>
-                <span className="text-emerald-400 font-bold font-mono text-sm">{result.percentage}% (PASSED)</span>
+                <span className="text-emerald-700 font-bold font-mono text-sm">{result.percentage}% (PASSED)</span>
               </div>
 
-              <div className="text-right">
+              <div className="sm:text-right">
                 <span className="block text-slate-500 text-[10px] uppercase font-mono">Certificate ID</span>
-                <span className="text-cyan-400 font-mono text-xs font-bold">{activeCertId}</span>
+                <span className="text-cyan-800 font-mono text-xs font-bold">{activeCertId}</span>
               </div>
             </div>
 
-            {/* Signatures & Seal */}
-            <div className="mt-8 pt-6 border-t border-slate-800/80 flex items-center justify-between px-6 text-xs text-slate-400">
+            {/* Authority Titles & Verification Seal (never render fake cursive signatures) */}
+            <div className="mt-7 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 px-4 text-xs text-slate-600">
               <div className="text-center w-48">
                 {brand.isAuthenticSignatureSupplied && brand.signatureImageUrl ? (
                   <img
@@ -204,42 +205,42 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                     className="h-10 mx-auto object-contain mb-1"
                   />
                 ) : (
-                  <div className="font-serif italic text-slate-200 text-sm mb-1">{brand.founderName}</div>
+                  <div className="font-semibold text-slate-900 text-xs mb-1">{brand.founderName}</div>
                 )}
-                <div className="border-t border-slate-700 pt-1 text-[10px] uppercase">
+                <div className="border-t border-slate-300 pt-1 text-[10px] uppercase text-slate-500">
                   {brand.founderDesignation}
                 </div>
               </div>
 
-              {/* Institution Seal Badge */}
-              <div className="w-14 h-14 rounded-full border-2 border-cyan-500/50 flex flex-col items-center justify-center text-cyan-400 bg-cyan-950/40 shadow-inner">
-                <CheckCircle2 className="w-6 h-6" />
-                <span className="text-[8px] font-mono tracking-tighter">OFFICIAL</span>
+              {/* Verification Seal Badge */}
+              <div className="w-16 h-16 rounded-full border-2 border-cyan-700 flex flex-col items-center justify-center text-cyan-800 bg-cyan-50 shadow-xs">
+                <CheckCircle2 className="w-5 h-5" />
+                <span className="text-[8px] font-mono font-bold tracking-tight">VERIFIED</span>
               </div>
 
               <div className="text-center w-48">
-                <div className="font-serif italic text-slate-200 text-sm mb-1">Academic Department</div>
-                <div className="border-t border-slate-700 pt-1 text-[10px] uppercase">
-                  Registry of Examinations
+                <div className="font-semibold text-slate-900 text-xs mb-1">Academic Registry</div>
+                <div className="border-t border-slate-300 pt-1 text-[10px] uppercase text-slate-500">
+                  Office of Assessments
                 </div>
               </div>
             </div>
 
             {/* Verification Link Info */}
-            <div className="mt-6 pt-4 border-t border-slate-900 flex items-center justify-between text-[11px] text-slate-500 font-mono">
-              <div className="flex items-center gap-1.5 truncate max-w-md">
-                <QrCode className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+            <div className="mt-6 pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 font-mono">
+              <div className="flex items-center gap-1.5 truncate max-w-full sm:max-w-md">
+                <QrCode className="w-4 h-4 text-cyan-700 shrink-0" />
                 <span>Verify at: </span>
                 <a
                   href={issuedCert?.verificationUrl || getAppVerificationUrl(activeCertId)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-cyan-400 hover:underline truncate"
+                  className="text-cyan-800 hover:underline truncate font-semibold"
                 >
                   {issuedCert?.verificationUrl || getAppVerificationUrl(activeCertId)}
                 </a>
               </div>
-              <span className="shrink-0">Elohim Academy Standard</span>
+              <span className="shrink-0 font-semibold text-slate-700">{brand.academyName}</span>
             </div>
           </div>
         </div>

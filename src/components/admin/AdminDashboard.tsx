@@ -31,8 +31,11 @@ import {
   Activity,
   HardDrive,
   Server,
-  AlertTriangle
+  AlertTriangle,
+  Wrench
 } from 'lucide-react';
+import { AdminContentPanel } from './AdminContentPanel';
+import { CertificateModal } from '../exam/CertificateModal';
 import type { UserProfile } from '../../types/auth';
 import type { BrandConfig, IssuedCertificate } from '../../types/brand';
 import type {
@@ -73,8 +76,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onExitAdmin
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'courses' | 'payments' | 'access' | 'whatsapp' | 'emails' | 'instructors' | 'drive' | 'analytics' | 'students' | 'certificates' | 'brand' | 'health'
+    'courses' | 'payments' | 'access' | 'whatsapp' | 'emails' | 'instructors' | 'drive' | 'analytics' | 'students' | 'certificates' | 'brand' | 'content' | 'health'
   >('courses');
+  const [showAdminCertPreview, setShowAdminCertPreview] = useState(false);
   const [courses, setCourses] = useState<Course[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [stats, setStats] = useState<PlatformStats | null>(null);
@@ -773,6 +777,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           { id: 'students', label: `Cohort (${users.length})`, icon: Users },
           { id: 'certificates', label: `Certificates (${allCerts.length})`, icon: Award },
           { id: 'brand', label: `Institution Brand`, icon: Settings },
+          { id: 'content', label: `Content & Sandbox`, icon: Wrench },
           { id: 'health', label: `Health & Storage`, icon: Activity }
         ].map(tab => {
           const Icon = tab.icon;
@@ -2329,11 +2334,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 8: ISSUED CERTIFICATES */}
       {activeTab === 'certificates' && (
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-          <div className="p-6 border-b border-slate-200 dark:border-slate-800">
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Institutional Registry of Issued Credentials</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              All credentials verifiable via public verification portal.
-            </p>
+          <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Institutional Registry of Issued Credentials</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                All credentials verifiable via public verification portal.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAdminCertPreview(true)}
+              className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto transition"
+            >
+              <Award className="w-3.5 h-3.5" />
+              <span>Preview White Certificate Template</span>
+            </button>
           </div>
 
           <div className="overflow-x-auto">
@@ -2588,6 +2603,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {activeTab === 'content' && (
+        <AdminContentPanel onStatusMessage={(msg) => setSaveStatus(msg)} />
+      )}
+
+      {showAdminCertPreview && (
+        <CertificateModal
+          result={{
+            score: 48,
+            percentage: 96,
+            passed: true,
+            completedAt: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
+            studentName: currentUser?.fullName || 'Sample Graduate Student',
+            certificateId: 'EA-PREVIEW-2026'
+          }}
+          studentId={currentUser?.studentId || 'EA-STD-1001'}
+          courseId="course-net-01"
+          courseTitle="Networking Basics – From Zero to Practical Networking"
+          onClose={() => setShowAdminCertPreview(false)}
+        />
       )}
 
       {/* TAB 12: SYSTEM HEALTH, CLOUD STORAGE & TELEMETRY */}
