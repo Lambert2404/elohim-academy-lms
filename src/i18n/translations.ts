@@ -32,7 +32,7 @@ export const translations = {
     btn_signin_register: 'Sign In / Register',
 
     // Course Catalog & Cards
-    catalog_badge: 'Accredited Curriculum',
+    catalog_badge: 'Structured Curriculum',
     catalog_title: 'Elohim Academy Course Catalog',
     catalog_subtitle: 'Practical computer networking and cybersecurity courses designed for real-world technical competency.',
     search_placeholder: 'Search courses by title, topic, or keyword...',
@@ -68,18 +68,18 @@ export const translations = {
 
     // Payment & WhatsApp
     pay_modal_title: 'Course Enrollment & Payment',
-    pay_admissions_desk: 'Official Admissions Desk: +255789418753',
+    pay_admissions_desk: 'Official Admissions Support Desk',
     pay_total_fee: 'Total Course Fee:',
     pay_student_info: 'Enrolling Student:',
     pay_phone_label: 'Your Mobile Phone Number (for WhatsApp):',
-    pay_phone_placeholder: 'e.g. 0789 418 753',
+    pay_phone_placeholder: 'e.g. 07XX XXX XXX',
     pay_channel_select: 'Choose Preferred Mobile Payment Method:',
     pay_instructions_title: 'How Payment Works:',
-    pay_instruction_1: 'Click the button below to open official Elohim Academy WhatsApp (+255789418753).',
+    pay_instruction_1: 'Click the button below to open official Elohim Academy WhatsApp Support.',
     pay_instruction_2: 'A pre-filled message with your enrollment reference and course details will be prepared.',
     pay_instruction_3: 'Complete your payment via your preferred mobile money network as instructed by the counselor.',
     pay_instruction_4: 'The administrator verifies your payment and unlocks your course immediately in the system!',
-    pay_btn_whatsapp: 'Pay Now via WhatsApp (+255789418753)',
+    pay_btn_whatsapp: 'Pay Now via WhatsApp',
     pay_order_logged_title: 'Payment Request Logged',
     pay_order_logged_desc: 'Please finalize your payment with the administrator on WhatsApp. Your course will unlock immediately once verified.',
     pay_ref_payment: 'Payment Reference:',
@@ -89,7 +89,7 @@ export const translations = {
     pay_sms_code_prompt: 'Already paid? Enter SMS transaction code to assist verification:',
     pay_sms_code_submit: 'Submit Code',
     pay_sms_code_recorded: 'Transaction code logged! Administrator will verify shortly.',
-    pay_reopen_whatsapp: 'Re-open WhatsApp Chat (+255789418753)',
+    pay_reopen_whatsapp: 'Re-open WhatsApp Chat',
     pay_return_learning: 'Close & Return to Learning',
 
     // Course Access Guard
@@ -97,7 +97,7 @@ export const translations = {
     guard_title: 'Course Access Locked',
     guard_desc: 'This premium course requires confirmed enrollment. Enroll now or contact our admissions desk to gain immediate access.',
     guard_enroll_btn: 'Enroll Now & Unlock Access',
-    guard_whatsapp_btn: 'WhatsApp Inquiries (+255789418753)',
+    guard_whatsapp_btn: 'WhatsApp Inquiries',
     guard_signin_btn: 'Sign In to Restore Existing Purchase',
 
     // Credential Verification
@@ -217,18 +217,18 @@ export const translations = {
 
     // Payment & WhatsApp
     pay_modal_title: 'Usajili wa Kozi & Malipo',
-    pay_admissions_desk: 'Dawati Rasmi la Udahili: +255789418753',
+    pay_admissions_desk: 'Dawati Rasmi la Udahili',
     pay_total_fee: 'Jumla ya Ada ya Kozi:',
     pay_student_info: 'Mwanafunzi Anayejisajili:',
     pay_phone_label: 'Namba Yako ya Simu (Kwa ajili ya WhatsApp):',
-    pay_phone_placeholder: 'k.m. 0789 418 753',
+    pay_phone_placeholder: 'k.m. 07XX XXX XXX',
     pay_channel_select: 'Chagua Njia ya Malipo ya Simu Unayopendelea:',
     pay_instructions_title: 'Jinsi Malipo Yanavyofanyika:',
-    pay_instruction_1: 'Bofya kitufe cha chini kufungua WhatsApp rasmi ya Elohim Academy (+255789418753).',
+    pay_instruction_1: 'Bofya kitufe cha chini kufungua WhatsApp rasmi ya Elohim Academy.',
     pay_instruction_2: 'Ujumbe utatayarishwa moja kwa moja ukiwa na namba yako ya usajili na jina la kozi.',
     pay_instruction_3: 'Kamilisha malipo yako ya ada kupitia mtandao wako wa simu kulingana na maelekezo ya msimamizi.',
     pay_instruction_4: 'Msimamizi atathibitisha malipo na kufungua kozi yako mara moja kwenye mfumo!',
-    pay_btn_whatsapp: 'Lipa Sasa Kupitia WhatsApp (+255789418753)',
+    pay_btn_whatsapp: 'Lipa Sasa Kupitia WhatsApp',
     pay_order_logged_title: 'Ombi la Malipo Limerekodiwa',
     pay_order_logged_desc: 'Tafadhali kamilisha malipo yako na msimamizi kupitia WhatsApp. Kozi yako itafunguliwa mara moja baada ya kuthibitishwa.',
     pay_ref_payment: 'Namba ya Malipo (Ref):',
@@ -238,7 +238,7 @@ export const translations = {
     pay_sms_code_prompt: 'Tayari umelipa? Weka namba ya muamala (SMS Code) kumrahisishia msimamizi:',
     pay_sms_code_submit: 'Tuma Namba ya Muamala',
     pay_sms_code_recorded: 'Namba ya muamala imerekodiwa! Msimamizi atathibitisha hivi punde.',
-    pay_reopen_whatsapp: 'Fungua WhatsApp Tena (+255789418753)',
+    pay_reopen_whatsapp: 'Fungua WhatsApp Tena',
     pay_return_learning: 'Funga & Rudi Kwenye Masomo',
 
     // Course Access Guard
@@ -246,7 +246,7 @@ export const translations = {
     guard_title: 'Ufikiaji wa Kozi Umefungwa',
     guard_desc: 'Kozi hii inahitaji usajili uliothibitishwa. Jiunge sasa au wasiliana na dawati letu la udahili ili kufunguliwa kozi mara moja.',
     guard_enroll_btn: 'Jiunge Sasa & Fungua Masomo',
-    guard_whatsapp_btn: 'Mawasiliano ya WhatsApp (+255789418753)',
+    guard_whatsapp_btn: 'Mawasiliano ya WhatsApp',
     guard_signin_btn: 'Ingia Kwenye Akaunti Kurejesha Kozi Yako',
 
     // Credential Verification

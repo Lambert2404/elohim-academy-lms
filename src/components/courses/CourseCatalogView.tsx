@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import type { Course, CourseCategory, CourseDifficulty, CourseEnrollment, PaymentRecord } from '../../types/course';
 import type { UserProfile } from '../../types/auth';
 import { courseService } from '../../services/courseService';
@@ -31,18 +31,24 @@ import {
 
 interface CourseCatalogViewProps {
   currentUser: UserProfile | null;
+  initialCategory?: CourseCategory | 'all';
   onOpenAuth: () => void;
   onSelectCourse: (courseId: string, startLesson?: boolean) => void;
 }
 
 export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
   currentUser,
+  initialCategory = 'all',
   onOpenAuth,
   onSelectCourse
 }) => {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<CourseCategory | 'all'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<CourseCategory | 'all'>(initialCategory);
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory);
+  }, [initialCategory]);
   const [selectedDifficulty, setSelectedDifficulty] = useState<CourseDifficulty | 'all'>('all');
   const [selectedCollection, setSelectedCollection] = useState<string>('all');
   const [selectedPricing, setSelectedPricing] = useState<'all' | 'free' | 'paid'>('all');

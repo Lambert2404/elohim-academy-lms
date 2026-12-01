@@ -11,6 +11,7 @@ import { CertificateModal } from './components/exam/CertificateModal';
 
 // LMS Multi-Course & Enhancement Views
 import { CourseCatalogView } from './components/courses/CourseCatalogView';
+import { HomeView } from './components/home/HomeView';
 import { VideoLearningView } from './components/video/VideoLearningView';
 import { ResourceLibraryView } from './components/resources/ResourceLibraryView';
 import { PublicVerificationView } from './components/verification/PublicVerificationView';
@@ -29,7 +30,7 @@ import type { NetworkTopology } from './types/simulator';
 import type { UserProgressState, FinalExamResult } from './types/user';
 import type { LabEvaluationResult } from './types/lab';
 import type { UserProfile } from './types/auth';
-import type { Course, PaymentRecord, CourseModule } from './types/course';
+import type { Course, PaymentRecord, CourseModule, CourseCategory } from './types/course';
 import type { Module } from './types/curriculum';
 
 import { authService } from './services/authService';
@@ -113,8 +114,9 @@ export function App() {
     }
   });
 
-  // Checkout modal
+  // Checkout modal & catalog pre-filter
   const [checkoutCourse, setCheckoutCourse] = useState<Course | null>(null);
+  const [catalogCategoryFilter, setCatalogCategoryFilter] = useState<CourseCategory | 'all'>('all');
 
   // Check URL query parameters for public certificate verification or admin views
   const getInitialView = (): NavView => {
@@ -125,10 +127,12 @@ export function App() {
       if (search.get('view') === 'catalog') return 'catalog';
       if (search.get('view') === 'resources') return 'resources';
       if (search.get('view') === 'simulator') return 'simulator';
+      if (search.get('view') === 'dashboard') return 'dashboard';
+      if (search.get('view') === 'home') return 'home';
       if (window.location.hash.includes('verify=')) return 'verify';
       if (window.location.hash.includes('view=admin')) return 'admin';
     } catch {}
-    return 'dashboard';
+    return authService.getCurrentSession() ? 'dashboard' : 'home';
   };
 
   const getInitialVerifyParam = () => {
@@ -393,6 +397,7 @@ export function App() {
 
   // Navigation Title Lookup
   const currentTitle = (() => {
+    if (currentView === 'home') return 'Elohim Academy';
     if (currentView === 'dashboard') return 'Overview & Analytics';
     if (currentView === 'catalog') return 'Course Discovery Catalog';
     if (currentView === 'videos') return `${activeCourse.title.split('–')[0].trim()} — Video Studio`;
@@ -465,6 +470,23 @@ export function App() {
 
         {/* Dynamic Main View */}
         <div className="flex-1 flex overflow-hidden">
+          {currentView === 'home' && (
+            <div className="flex-1 overflow-y-auto p-4 sm:p-8">
+              <div className="max-w-7xl mx-auto">
+                <HomeView
+                  currentUser={currentUser}
+                  onExploreCatalog={(cat) => {
+                    setCatalogCategoryFilter(cat || 'all');
+                    setCurrentView('catalog');
+                  }}
+                  onSelectCourse={(courseId) => handleSelectCourse(courseId, true)}
+                  onOpenAuth={() => setShowAuthModal(true)}
+                  onOpenDashboard={() => setCurrentView('dashboard')}
+                />
+              </div>
+            </div>
+          )}
+
           {currentView === 'dashboard' && (
             <StudentDashboard
               progress={progress}
@@ -494,6 +516,7 @@ export function App() {
           {currentView === 'catalog' && (
             <CourseCatalogView
               currentUser={currentUser}
+              initialCategory={catalogCategoryFilter}
               onOpenAuth={() => setShowAuthModal(true)}
               onSelectCourse={handleSelectCourse}
             />

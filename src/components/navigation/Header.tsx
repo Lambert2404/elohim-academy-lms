@@ -63,6 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const getBreadcrumbLabel = (view: NavView) => {
     switch (view) {
+      case 'home': return 'Home';
       case 'dashboard': return t('nav_dashboard');
       case 'catalog': return t('nav_catalog');
       case 'videos': return t('nav_videos');
@@ -91,7 +92,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
         <span className="text-[11px] uppercase font-semibold text-slate-500 dark:text-slate-500 tracking-wider hidden lg:inline truncate max-w-[140px]">
-          {['dashboard', 'catalog', 'admin', 'verify'].includes(currentView)
+          {['home', 'dashboard', 'catalog', 'admin', 'verify'].includes(currentView)
             ? getBreadcrumbLabel(currentView)
             : (activeCourseTitle ? activeCourseTitle.split('–')[0].trim() : getBreadcrumbLabel(currentView))}
         </span>

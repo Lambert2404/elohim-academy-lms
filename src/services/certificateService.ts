@@ -365,7 +365,7 @@ export const certificateService = {
     ctx.fillText(
       isNetBasics
         ? '22 Learning Hours • OSI & TCP/IP Architecture, IPv4 Subnetting, Ethernet MAC Forwarding, Layer 3 Routing, DHCP, DNS & Diagnostics'
-        : 'Elohim Academy Accredited Institutional Credential • Verified Practical Curriculum & Competency Standard',
+        : 'Elohim Academy Official Course Certificate • Verified Practical Curriculum Standard',
       width / 2,
       625
     );
@@ -455,7 +455,7 @@ export const certificateService = {
     ctx.fillText('★ 2026 ★', sealX, sealY + 12);
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 9px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('ACCREDITED', sealX, sealY + 27);
+    ctx.fillText('VERIFIED', sealX, sealY + 27);
 
     // Right Signature: Academic Registry
     ctx.fillStyle = '#f8fafc';

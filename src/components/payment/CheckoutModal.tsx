@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { Course, PaymentMethod, PaymentRecord } from '../../types/course';
 import type { UserProfile } from '../../types/auth';
 import { paymentService, TANZANIA_PAYMENT_CHANNELS } from '../../services/paymentService';
-import { whatsappService, OFFICIAL_WHATSAPP_PHONE } from '../../services/whatsappService';
+import { whatsappService } from '../../services/whatsappService';
 import {
   X,
   CreditCard,
@@ -118,8 +118,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
               Usajili wa Kozi & Malipo
             </span>
-            <span className="text-[10px] font-mono text-emerald-400 font-semibold">
-              Admissions Desk: {OFFICIAL_WHATSAPP_PHONE}
+            <span className="text-[10px] font-semibold text-emerald-400">
+              Official Admissions Support
             </span>
           </div>
 
@@ -239,7 +239,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <span>Jinsi Malipo Yanavyofanyika:</span>
                 </div>
                 <ol className="list-decimal pl-4 space-y-1 text-slate-300 text-[11px]">
-                  <li>Bofya kitufe cha chini kufungua WhatsApp rasmi ya Elohim Academy (<strong>{OFFICIAL_WHATSAPP_PHONE}</strong>).</li>
+                  <li>Bofya kitufe cha chini kufungua WhatsApp rasmi ya Elohim Academy.</li>
                   <li>Ujumbe utatumwa wenye namba yako ya kumbukumbu (Reference) na jina la kozi.</li>
                   <li>Tuma malipo yako ya <strong>TZS {priceTzs.toLocaleString()}</strong> kulingana na maelekezo ya msimamizi.</li>
                   <li>Msimamizi atathibitisha kwenye mfumo na kozi yako itafunguka mara moja!</li>
@@ -253,7 +253,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 className="w-full py-3.5 px-4 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
               >
                 <MessageSquare className="w-4 h-4" />
-                <span>Lipa Sasa Kupitia WhatsApp (+255789418753)</span>
+                <span>Lipa Sasa Kupitia WhatsApp</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -362,7 +362,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   className="w-full py-3 px-4 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition flex items-center justify-center gap-2 shadow-lg"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>Fungua WhatsApp Tena (+255789418753)</span>
+                  <span>Fungua WhatsApp Tena</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
 
@@ -384,7 +384,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         <div className="p-4 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Mawasiliano Rasmi: {OFFICIAL_WHATSAPP_PHONE}</span>
+            <span>Official WhatsApp Payment Desk</span>
           </div>
           <span>Uhakiki wa Msimamizi (Manual Verification)</span>
         </div>

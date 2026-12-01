@@ -23,10 +23,13 @@ import {
   ShieldCheck,
   Lock,
   ArrowLeft,
-  GraduationCap
+  GraduationCap,
+  Home
 } from 'lucide-react';
+import { BrandLogo } from '../common/BrandLogo';
 
 export type NavView =
+  | 'home'
   | 'dashboard'
   | 'catalog'
   | 'module'
@@ -93,7 +96,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [userId, allCourses.length, currentView, activeCourseId]);
 
   // Is the student inside a specific course workspace? (NetAcad / Udemy style)
-  const inCourseWorkspace = currentView !== 'dashboard' && currentView !== 'catalog' && currentView !== 'verify' && currentView !== 'admin';
+  const inCourseWorkspace = !['home', 'dashboard', 'catalog', 'verify', 'admin'].includes(currentView);
 
   const activeCourseFeatures = useMemo(() => {
     return activeCourse ? courseService.getCourseFeatures(activeCourse) : ['curriculum'];
@@ -141,21 +144,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Sidebar Header Brand */}
         <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <div
-            onClick={() => handleNavClick('dashboard')}
-            className="flex items-center gap-2.5 cursor-pointer group"
+            onClick={() => handleNavClick('home')}
+            className="cursor-pointer group transition-opacity hover:opacity-90"
+            title="Elohim Academy Home"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center text-white font-extrabold text-sm shadow-md shadow-cyan-500/20 group-hover:scale-105 transition">
-              EA
-            </div>
-            <div>
-              <div className="text-sm font-extrabold tracking-tight text-white flex items-center gap-1.5">
-                <span>ELOHIM</span>
-                <span className="text-[10px] font-bold text-cyan-400 bg-cyan-950/80 px-1.5 py-0.2 rounded border border-cyan-800/40">
-                  LMS
-                </span>
-              </div>
-              <div className="text-[10px] text-slate-400 font-medium">Academy Standards</div>
-            </div>
+            <BrandLogo size="sm" tone="dark" />
           </div>
         </div>
 
@@ -458,6 +451,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex-1 overflow-y-auto p-3 space-y-4 text-xs">
             {/* Primary Portal Navigation */}
             <div className="space-y-1">
+              <button
+                onClick={() => handleNavClick('home')}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition ${
+                  currentView === 'home'
+                    ? 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 font-semibold'
+                    : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                }`}
+              >
+                <Home className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>Home</span>
+              </button>
+
               <button
                 onClick={() => handleNavClick('dashboard')}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition ${

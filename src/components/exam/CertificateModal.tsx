@@ -173,7 +173,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             <div className="text-xs text-slate-400 mb-6">
               {courseDescription || (courseId === 'course-net-01'
                 ? '22 Learning Hours • OSI & TCP/IP Architecture, IPv4 Subnetting, Ethernet MAC Forwarding, Layer 3 Routing, DHCP, DNS, and Diagnostic Troubleshooting.'
-                : 'Elohim Academy Accredited Institutional Credential • Verified Practical Curriculum & Competency Standard')}
+                : 'Elohim Academy Official Course Certificate • Verified Practical Curriculum Standard')}
             </div>
 
             {/* Credential Details Grid */}

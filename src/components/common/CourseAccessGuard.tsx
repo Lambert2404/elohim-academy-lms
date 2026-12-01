@@ -137,7 +137,7 @@ export const CourseAccessGuard: React.FC<CourseAccessGuardProps> = ({
             </button>
           ) : (
             <div className="p-4 rounded-2xl bg-purple-950/30 border border-purple-500/30 text-xs text-purple-200 text-center leading-relaxed">
-              This is an <strong>{course.accessType === 'admin_assigned' ? 'Admin-Assigned' : 'Restricted'}</strong> academic program. Contact Elohim Academy Admissions on WhatsApp (+255789418753) to request manual cohort activation.
+              This is an <strong>{course.accessType === 'admin_assigned' ? 'Admin-Assigned' : 'Restricted'}</strong> academic program. Contact Elohim Academy Admissions on WhatsApp to request manual cohort activation.
             </div>
           )}
 
