@@ -1,1 +1,528 @@
-{}
+{
+  "mega-ZT12TTBC": {
+    "mega-ZT12TTBC-m1-v1": {
+      "driveFileId": "1B3CYFkrpo6Q3gwiuMkOOCx_nlmyThLfp",
+      "videoUrl": "https://drive.google.com/file/d/1B3CYFkrpo6Q3gwiuMkOOCx_nlmyThLfp/preview",
+      "fileName": "1. Introduction.mp4",
+      "boundAt": "2026-12-01T13:30:00.113Z"
+    },
+    "mega-ZT12TTBC-m2-v1": {
+      "driveFileId": "16sl2gVo94MCvyiL__V0rkgMo7KRDXAzF",
+      "videoUrl": "https://drive.google.com/file/d/16sl2gVo94MCvyiL__V0rkgMo7KRDXAzF/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T13:30:48.831Z"
+    },
+    "mega-ZT12TTBC-m2-v2": {
+      "driveFileId": "170RgsAHA35pu6Gq4dlH64jaWhEYtVMc2",
+      "videoUrl": "https://drive.google.com/file/d/170RgsAHA35pu6Gq4dlH64jaWhEYtVMc2/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T13:31:31.163Z"
+    },
+    "mega-ZT12TTBC-m2-v3": {
+      "driveFileId": "1cAqnfWr-iCJSu5loS-X7FAMnc38k9hMG",
+      "videoUrl": "https://drive.google.com/file/d/1cAqnfWr-iCJSu5loS-X7FAMnc38k9hMG/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T13:33:01.654Z"
+    },
+    "mega-ZT12TTBC-m2-v4": {
+      "driveFileId": "1TneRJdPRMQA-Q7udbxzkCf-htAP7yWZx",
+      "videoUrl": "https://drive.google.com/file/d/1TneRJdPRMQA-Q7udbxzkCf-htAP7yWZx/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T13:34:09.560Z"
+    },
+    "mega-ZT12TTBC-m3-v1": {
+      "driveFileId": "1z_99PSMMSxQ6zCDjHtb7xA7hVqQ24I_3",
+      "videoUrl": "https://drive.google.com/file/d/1z_99PSMMSxQ6zCDjHtb7xA7hVqQ24I_3/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T13:34:59.813Z"
+    },
+    "mega-ZT12TTBC-m3-v2": {
+      "driveFileId": "1RLpdIo7d2kX3WeSmivYgOe3opfQEK3Wg",
+      "videoUrl": "https://drive.google.com/file/d/1RLpdIo7d2kX3WeSmivYgOe3opfQEK3Wg/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T13:37:03.052Z"
+    },
+    "mega-ZT12TTBC-m3-v3": {
+      "driveFileId": "1A5kfnXAYzgPOnGJqzmhPTwt6ZJ4TR8_0",
+      "videoUrl": "https://drive.google.com/file/d/1A5kfnXAYzgPOnGJqzmhPTwt6ZJ4TR8_0/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T13:38:06.650Z"
+    },
+    "mega-ZT12TTBC-m3-v4": {
+      "driveFileId": "1vLwMbfbx05G2dvwSmvZ3ogKnqnssCZo2",
+      "videoUrl": "https://drive.google.com/file/d/1vLwMbfbx05G2dvwSmvZ3ogKnqnssCZo2/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T13:38:32.242Z"
+    },
+    "mega-ZT12TTBC-m4-v1": {
+      "driveFileId": "1cgaP8AeExHHCzKeexzWTqjyCiDwKAohg",
+      "videoUrl": "https://drive.google.com/file/d/1cgaP8AeExHHCzKeexzWTqjyCiDwKAohg/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T13:39:55.719Z"
+    },
+    "mega-ZT12TTBC-m4-v2": {
+      "driveFileId": "11X3RqNoX4vNVv83TKANVa97utclgIk-R",
+      "videoUrl": "https://drive.google.com/file/d/11X3RqNoX4vNVv83TKANVa97utclgIk-R/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T13:40:39.910Z"
+    },
+    "mega-ZT12TTBC-m4-v3": {
+      "driveFileId": "1rZVIBxnSU2Ku6IV-lba8NHRg2DoE-LLQ",
+      "videoUrl": "https://drive.google.com/file/d/1rZVIBxnSU2Ku6IV-lba8NHRg2DoE-LLQ/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T13:41:08.788Z"
+    },
+    "mega-ZT12TTBC-m4-v4": {
+      "driveFileId": "1cT-UDvgn6YsfzCSOdKX0JBlF_vYLQA0H",
+      "videoUrl": "https://drive.google.com/file/d/1cT-UDvgn6YsfzCSOdKX0JBlF_vYLQA0H/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T13:42:20.192Z"
+    },
+    "mega-ZT12TTBC-m5-v1": {
+      "driveFileId": "1r3y0M8oY_UyYSH5XXpOHN7N89PAYGNuh",
+      "videoUrl": "https://drive.google.com/file/d/1r3y0M8oY_UyYSH5XXpOHN7N89PAYGNuh/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T13:42:55.906Z"
+    },
+    "mega-ZT12TTBC-m5-v2": {
+      "driveFileId": "1NCIrDT-VIJ6kf60AmoSW3yKaTjE3xOYO",
+      "videoUrl": "https://drive.google.com/file/d/1NCIrDT-VIJ6kf60AmoSW3yKaTjE3xOYO/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T13:43:16.736Z"
+    },
+    "mega-ZT12TTBC-m5-v3": {
+      "driveFileId": "1HlkNmlqYCEl0bpeBPpLucAa0hEsr3abd",
+      "videoUrl": "https://drive.google.com/file/d/1HlkNmlqYCEl0bpeBPpLucAa0hEsr3abd/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T13:44:41.849Z"
+    },
+    "mega-ZT12TTBC-m5-v4": {
+      "driveFileId": "1hEMcSyjN7eF_kyk0abRCgHYtsTtJHRs5",
+      "videoUrl": "https://drive.google.com/file/d/1hEMcSyjN7eF_kyk0abRCgHYtsTtJHRs5/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T13:45:19.002Z"
+    },
+    "mega-ZT12TTBC-m6-v1": {
+      "driveFileId": "1MJWXN__W2eb2IIQbNI5bol-fiBh_BHLR",
+      "videoUrl": "https://drive.google.com/file/d/1MJWXN__W2eb2IIQbNI5bol-fiBh_BHLR/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T13:45:51.889Z"
+    },
+    "mega-ZT12TTBC-m6-v2": {
+      "driveFileId": "1rLiS9zlbFzQLgXizU2EBXnKr9E6plczS",
+      "videoUrl": "https://drive.google.com/file/d/1rLiS9zlbFzQLgXizU2EBXnKr9E6plczS/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T13:46:49.120Z"
+    },
+    "mega-ZT12TTBC-m6-v3": {
+      "driveFileId": "1qrNnpfLuZI7IyrPaqYZ-F0YQf57Mdp5n",
+      "videoUrl": "https://drive.google.com/file/d/1qrNnpfLuZI7IyrPaqYZ-F0YQf57Mdp5n/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T13:47:38.032Z"
+    },
+    "mega-ZT12TTBC-m6-v4": {
+      "driveFileId": "1-Gpc1aJ_sxTrHjud3UADgvK1Fhg66J6G",
+      "videoUrl": "https://drive.google.com/file/d/1-Gpc1aJ_sxTrHjud3UADgvK1Fhg66J6G/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T13:48:03.163Z"
+    },
+    "mega-ZT12TTBC-m7-v1": {
+      "driveFileId": "1rtUbbkqEnyS0TcgupPFAo9ZUjq2iaXkg",
+      "videoUrl": "https://drive.google.com/file/d/1rtUbbkqEnyS0TcgupPFAo9ZUjq2iaXkg/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T13:48:37.913Z"
+    },
+    "mega-ZT12TTBC-m7-v2": {
+      "driveFileId": "12Q_eUsyqJdQdkpZf3cxIJgyS77aJkphw",
+      "videoUrl": "https://drive.google.com/file/d/12Q_eUsyqJdQdkpZf3cxIJgyS77aJkphw/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T13:50:39.031Z"
+    },
+    "mega-ZT12TTBC-m7-v3": {
+      "driveFileId": "10HSYDQZsN3njDgvoRB1ALKucS3WiH1wn",
+      "videoUrl": "https://drive.google.com/file/d/10HSYDQZsN3njDgvoRB1ALKucS3WiH1wn/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T13:52:23.960Z"
+    },
+    "mega-ZT12TTBC-m7-v4": {
+      "driveFileId": "1gSLotJlTXdW4UbPn990QUAS5_e33-ix1",
+      "videoUrl": "https://drive.google.com/file/d/1gSLotJlTXdW4UbPn990QUAS5_e33-ix1/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T13:52:47.057Z"
+    },
+    "mega-ZT12TTBC-m8-v1": {
+      "driveFileId": "1Uy7yGDmXp0YUpLVyNSdoEOhVaUs-fqKB",
+      "videoUrl": "https://drive.google.com/file/d/1Uy7yGDmXp0YUpLVyNSdoEOhVaUs-fqKB/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T13:53:28.955Z"
+    },
+    "mega-ZT12TTBC-m8-v2": {
+      "driveFileId": "1PE-70lc9wuoqpXmATIRdkSYLpQsiTtJ4",
+      "videoUrl": "https://drive.google.com/file/d/1PE-70lc9wuoqpXmATIRdkSYLpQsiTtJ4/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T13:53:52.391Z"
+    },
+    "mega-ZT12TTBC-m8-v3": {
+      "driveFileId": "11pdkDwgHJf16oguOerO6MKDqL9zIKXHT",
+      "videoUrl": "https://drive.google.com/file/d/11pdkDwgHJf16oguOerO6MKDqL9zIKXHT/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T13:55:23.230Z"
+    },
+    "mega-ZT12TTBC-m8-v4": {
+      "driveFileId": "1ga1z0HNzv6PLfSqwSYztdzvf-dP6BDu1",
+      "videoUrl": "https://drive.google.com/file/d/1ga1z0HNzv6PLfSqwSYztdzvf-dP6BDu1/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T13:56:40.885Z"
+    },
+    "mega-ZT12TTBC-m9-v1": {
+      "driveFileId": "1Px0yDQCerfUHF__tGPJTrKiBzPANhGXF",
+      "videoUrl": "https://drive.google.com/file/d/1Px0yDQCerfUHF__tGPJTrKiBzPANhGXF/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T13:57:11.905Z"
+    },
+    "mega-ZT12TTBC-m9-v2": {
+      "driveFileId": "1BnPbYRZ7OqAMJnH-qic32i-JoPU4N5Gz",
+      "videoUrl": "https://drive.google.com/file/d/1BnPbYRZ7OqAMJnH-qic32i-JoPU4N5Gz/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T13:57:33.309Z"
+    },
+    "mega-ZT12TTBC-m9-v3": {
+      "driveFileId": "1KH1K4ZmLOmtyjyEsrYr-j1WfvEsj24AC",
+      "videoUrl": "https://drive.google.com/file/d/1KH1K4ZmLOmtyjyEsrYr-j1WfvEsj24AC/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T13:58:03.924Z"
+    },
+    "mega-ZT12TTBC-m9-v4": {
+      "driveFileId": "1y2Yyt46ALYJNNlRqfv1-L_3HXKFs0OJO",
+      "videoUrl": "https://drive.google.com/file/d/1y2Yyt46ALYJNNlRqfv1-L_3HXKFs0OJO/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T13:58:36.091Z"
+    },
+    "mega-ZT12TTBC-m10-v1": {
+      "driveFileId": "1znTl-6iDuOXD0lSET9ViShknQe4GC_LI",
+      "videoUrl": "https://drive.google.com/file/d/1znTl-6iDuOXD0lSET9ViShknQe4GC_LI/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T13:59:03.725Z"
+    },
+    "mega-ZT12TTBC-m10-v2": {
+      "driveFileId": "1LF-eT3RJ7DmUUWpCR9ayv2H0-UwD3rLE",
+      "videoUrl": "https://drive.google.com/file/d/1LF-eT3RJ7DmUUWpCR9ayv2H0-UwD3rLE/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T13:59:32.620Z"
+    },
+    "mega-ZT12TTBC-m10-v3": {
+      "driveFileId": "1Fmz70JeWpM4W6CNSJHvvmg6Blq-pFeDW",
+      "videoUrl": "https://drive.google.com/file/d/1Fmz70JeWpM4W6CNSJHvvmg6Blq-pFeDW/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T14:00:48.383Z"
+    },
+    "mega-ZT12TTBC-m10-v4": {
+      "driveFileId": "1XVNUSP7aFLnuMrORAEtsURABWoT5OFmt",
+      "videoUrl": "https://drive.google.com/file/d/1XVNUSP7aFLnuMrORAEtsURABWoT5OFmt/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T14:01:26.763Z"
+    },
+    "mega-ZT12TTBC-m11-v1": {
+      "driveFileId": "18c4t9MHwm54KPbGF9rUs86wXSorcBFp0",
+      "videoUrl": "https://drive.google.com/file/d/18c4t9MHwm54KPbGF9rUs86wXSorcBFp0/preview",
+      "fileName": "1. Overview.mp4",
+      "boundAt": "2026-12-01T14:03:02.203Z"
+    },
+    "mega-ZT12TTBC-m11-v2": {
+      "driveFileId": "1xK3Gdb0BEg4YTqBqEiURmh6EOwWHbA3f",
+      "videoUrl": "https://drive.google.com/file/d/1xK3Gdb0BEg4YTqBqEiURmh6EOwWHbA3f/preview",
+      "fileName": "2. Mounting an attack.mp4",
+      "boundAt": "2026-12-01T14:03:58.616Z"
+    },
+    "mega-ZT12TTBC-m11-v3": {
+      "driveFileId": "1m2SxkGNxQyXqC6Og97vRvWscF40Q5atb",
+      "videoUrl": "https://drive.google.com/file/d/1m2SxkGNxQyXqC6Og97vRvWscF40Q5atb/preview",
+      "fileName": "3. Defences.mp4",
+      "boundAt": "2026-12-01T14:04:22.982Z"
+    },
+    "mega-ZT12TTBC-m11-v4": {
+      "driveFileId": "119njWw_pqfIttTYqXBwXVekZuxYxhouH",
+      "videoUrl": "https://drive.google.com/file/d/119njWw_pqfIttTYqXBwXVekZuxYxhouH/preview",
+      "fileName": "4. The risk in practice.mp4",
+      "boundAt": "2026-12-01T14:04:55.940Z"
+    }
+  },
+  "mega-Nb9kWZRY": {
+    "mega-Nb9kWZRY-m1-v1": {
+      "driveFileId": "1O7OjETKRjYxa6lVQ_RT6eoSj8AJlleel",
+      "videoUrl": "https://drive.google.com/file/d/1O7OjETKRjYxa6lVQ_RT6eoSj8AJlleel/preview",
+      "fileName": "001 Introduction.mp4",
+      "boundAt": "2026-12-01T14:08:05.791Z"
+    },
+    "mega-Nb9kWZRY-m2-v1": {
+      "driveFileId": "1kFVYAuIVtKaPTcr8JkHbVYpitH46s5lT",
+      "videoUrl": "https://drive.google.com/file/d/1kFVYAuIVtKaPTcr8JkHbVYpitH46s5lT/preview",
+      "fileName": "002 Installing Kali Linux As a Virtual Machine.mp4",
+      "boundAt": "2026-12-01T14:09:18.824Z"
+    },
+    "mega-Nb9kWZRY-m2-v2": {
+      "driveFileId": "1hlkEisPrqIQmmjd15e-PPDchl8xrr8Yj",
+      "videoUrl": "https://drive.google.com/file/d/1hlkEisPrqIQmmjd15e-PPDchl8xrr8Yj/preview",
+      "fileName": "003 Basic Overview Of Kali Linux.mp4",
+      "boundAt": "2026-12-01T14:10:12.201Z"
+    },
+    "mega-Nb9kWZRY-m3-v1": {
+      "driveFileId": "1BMnrC7pyM5K7h_Pj4uNEQonRuZfAfTf_",
+      "videoUrl": "https://drive.google.com/file/d/1BMnrC7pyM5K7h_Pj4uNEQonRuZfAfTf_/preview",
+      "fileName": "004 Networks Basics.mp4",
+      "boundAt": "2026-12-01T14:11:20.883Z"
+    },
+    "mega-Nb9kWZRY-m3-v2": {
+      "driveFileId": "1Wm3S_Mvd8_lrDCHcltBtEBN-Mn9qTgkd",
+      "videoUrl": "https://drive.google.com/file/d/1Wm3S_Mvd8_lrDCHcltBtEBN-Mn9qTgkd/preview",
+      "fileName": "005 Connecting a Wireless Adapter To Kali.mp4",
+      "boundAt": "2026-12-01T14:12:04.594Z"
+    },
+    "mega-Nb9kWZRY-m3-v3": {
+      "driveFileId": "1mCFJ2jE-Bw2sBXsVGJVLsfbQOPieG7Ut",
+      "videoUrl": "https://drive.google.com/file/d/1mCFJ2jE-Bw2sBXsVGJVLsfbQOPieG7Ut/preview",
+      "fileName": "006 What is MAC Address  How To Change It.mp4",
+      "boundAt": "2026-12-01T14:12:32.058Z"
+    },
+    "mega-Nb9kWZRY-m3-v4": {
+      "driveFileId": "1LEsUpG9gEHv8BmMIx_xtbhSbxREQkU9i",
+      "videoUrl": "https://drive.google.com/file/d/1LEsUpG9gEHv8BmMIx_xtbhSbxREQkU9i/preview",
+      "fileName": "007 Wireless Modes - Managed  Monitor Mode Explained.mp4",
+      "boundAt": "2026-12-01T14:12:52.364Z"
+    },
+    "mega-Nb9kWZRY-m3-v5": {
+      "driveFileId": "125qKf3OIbQ9yTj_9x4BhpTHhvhmQlweC",
+      "videoUrl": "https://drive.google.com/file/d/125qKf3OIbQ9yTj_9x4BhpTHhvhmQlweC/preview",
+      "fileName": "008 Enabling Monitor Mode Manually (2nd method).mp4",
+      "boundAt": "2026-12-01T14:13:28.317Z"
+    },
+    "mega-Nb9kWZRY-m3-v6": {
+      "driveFileId": "1eqJTT0w58z7lVDoyljIg1V_xfv82Pk9S",
+      "videoUrl": "https://drive.google.com/file/d/1eqJTT0w58z7lVDoyljIg1V_xfv82Pk9S/preview",
+      "fileName": "009 Enabling Monitor Mode Using airmon-ng (3rd method).mp4",
+      "boundAt": "2026-12-01T14:13:42.402Z"
+    },
+    "mega-Nb9kWZRY-m3-v7": {
+      "driveFileId": "1CX9N9c9afIwLTYxzN1SZVcV1YKYvIK3j",
+      "videoUrl": "https://drive.google.com/file/d/1CX9N9c9afIwLTYxzN1SZVcV1YKYvIK3j/preview",
+      "fileName": "010 Sniffing Basics - Using Airodump-ng.mp4",
+      "boundAt": "2026-12-01T14:15:14.167Z"
+    },
+    "mega-Nb9kWZRY-m3-v8": {
+      "driveFileId": "13GN9egZ0IW2NtEN_HYS7SJVnlvDTuB9J",
+      "videoUrl": "https://drive.google.com/file/d/13GN9egZ0IW2NtEN_HYS7SJVnlvDTuB9J/preview",
+      "fileName": "011 Targeted Sniffing Using Airodump-ng.mp4",
+      "boundAt": "2026-12-01T14:15:56.569Z"
+    },
+    "mega-Nb9kWZRY-m3-v9": {
+      "driveFileId": "1uAltyKFNsmeCqBK6p6sqOS2wT32sAwAh",
+      "videoUrl": "https://drive.google.com/file/d/1uAltyKFNsmeCqBK6p6sqOS2wT32sAwAh/preview",
+      "fileName": "012 Deauthentication Attack (Disconnecting Any Device From The Network).mp4",
+      "boundAt": "2026-12-01T14:16:20.372Z"
+    },
+    "mega-Nb9kWZRY-m3-v10": {
+      "driveFileId": "1ewjGRQhjoV0AoJUn7lwm94R6tt795jp5",
+      "videoUrl": "https://drive.google.com/file/d/1ewjGRQhjoV0AoJUn7lwm94R6tt795jp5/preview",
+      "fileName": "013 Discovering Hidden Networks.mp4",
+      "boundAt": "2026-12-01T14:17:14.391Z"
+    },
+    "mega-Nb9kWZRY-m3-v11": {
+      "driveFileId": "1ZLMmwOb0y9wVqW9jGezL74PjrPNf14DD",
+      "videoUrl": "https://drive.google.com/file/d/1ZLMmwOb0y9wVqW9jGezL74PjrPNf14DD/preview",
+      "fileName": "014 Connecting To Hidden Networks.mp4",
+      "boundAt": "2026-12-01T14:18:19.477Z"
+    },
+    "mega-Nb9kWZRY-m3-v12": {
+      "driveFileId": "1gplHB-gSlU-G2sZukBUSQV2L2Bf1Xuvz",
+      "videoUrl": "https://drive.google.com/file/d/1gplHB-gSlU-G2sZukBUSQV2L2Bf1Xuvz/preview",
+      "fileName": "015 Bypassing Mac Filtering (Blacklists  Whitelists).mp4",
+      "boundAt": "2026-12-01T14:19:44.396Z"
+    },
+    "mega-Nb9kWZRY-m4-v1": {
+      "driveFileId": "1vZZt12Obx12c4iIcTHzNxSuYVtUnBx5y",
+      "videoUrl": "https://drive.google.com/file/d/1vZZt12Obx12c4iIcTHzNxSuYVtUnBx5y/preview",
+      "fileName": "016 Cracking Sections Introduction.mp4",
+      "boundAt": "2026-12-01T14:20:20.118Z"
+    },
+    "mega-Nb9kWZRY-m4-v2": {
+      "driveFileId": "1nLEsa2TnEp6Iv-T1uA67NBlJ6PBzFxXg",
+      "videoUrl": "https://drive.google.com/file/d/1nLEsa2TnEp6Iv-T1uA67NBlJ6PBzFxXg/preview",
+      "fileName": "017 Theory Behind Cracking WEP.mp4",
+      "boundAt": "2026-12-01T14:21:59.753Z"
+    },
+    "mega-Nb9kWZRY-m4-v3": {
+      "driveFileId": "1rmb3uZYUGk1SATc2nXvDLdMsdivjT8ai",
+      "videoUrl": "https://drive.google.com/file/d/1rmb3uZYUGk1SATc2nXvDLdMsdivjT8ai/preview",
+      "fileName": "018 WEP Cracking - Basic Case.mp4",
+      "boundAt": "2026-12-01T14:22:29.276Z"
+    },
+    "mega-Nb9kWZRY-m4-v4": {
+      "driveFileId": "1vwHB_FlKiHp4DrAXPbFtN4wzyFtJl6FI",
+      "videoUrl": "https://drive.google.com/file/d/1vwHB_FlKiHp4DrAXPbFtN4wzyFtJl6FI/preview",
+      "fileName": "019 Associating With Target Network Using Fake Authentication Attack.mp4",
+      "boundAt": "2026-12-01T14:23:20.672Z"
+    },
+    "mega-Nb9kWZRY-m4-v5": {
+      "driveFileId": "1FReyCuHQYiT7Y-tiRqBn_94Sz4lpvdtr",
+      "videoUrl": "https://drive.google.com/file/d/1FReyCuHQYiT7Y-tiRqBn_94Sz4lpvdtr/preview",
+      "fileName": "020 ARP Request Reply Attack.mp4",
+      "boundAt": "2026-12-01T14:25:27.037Z"
+    },
+    "mega-Nb9kWZRY-m4-v6": {
+      "driveFileId": "1K2Sv4lqnpqtQjbpT1PpNXk4McqrhWrCm",
+      "videoUrl": "https://drive.google.com/file/d/1K2Sv4lqnpqtQjbpT1PpNXk4McqrhWrCm/preview",
+      "fileName": "021 Chopchop Attack.mp4",
+      "boundAt": "2026-12-01T14:26:05.787Z"
+    },
+    "mega-Nb9kWZRY-m4-v7": {
+      "driveFileId": "1i4mxsUeyfFnHs6yeviu57f3bXMo_Lg2U",
+      "videoUrl": "https://drive.google.com/file/d/1i4mxsUeyfFnHs6yeviu57f3bXMo_Lg2U/preview",
+      "fileName": "022 Fragmentation Attack.mp4",
+      "boundAt": "2026-12-01T14:26:55.601Z"
+    },
+    "mega-Nb9kWZRY-m4-v8": {
+      "driveFileId": "15S5ODU2vnIF1NgrQ2W_LRPRksLd5kzuc",
+      "videoUrl": "https://drive.google.com/file/d/15S5ODU2vnIF1NgrQ2W_LRPRksLd5kzuc/preview",
+      "fileName": "023 Cracking SKA Networks.mp4",
+      "boundAt": "2026-12-01T14:27:31.692Z"
+    },
+    "mega-Nb9kWZRY-m5-v1": {
+      "driveFileId": "15MgeMz6nzrRRiiXHWf4nWKnZBBgj3WPB",
+      "videoUrl": "https://drive.google.com/file/d/15MgeMz6nzrRRiiXHWf4nWKnZBBgj3WPB/preview",
+      "fileName": "024 WPA Cracking - Introduction.mp4",
+      "boundAt": "2026-12-01T14:28:29.197Z"
+    },
+    "mega-Nb9kWZRY-m6-v1": {
+      "driveFileId": "142cwQsUvpTQAAYJ5rHWMXBboJ2LnH7Rl",
+      "videoUrl": "https://drive.google.com/file/d/142cwQsUvpTQAAYJ5rHWMXBboJ2LnH7Rl/preview",
+      "fileName": "025 WPA Cracking - Exploiting WPS Feature.mp4",
+      "boundAt": "2026-12-01T14:29:33.683Z"
+    },
+    "mega-Nb9kWZRY-m6-v2": {
+      "driveFileId": "1EcVequG7jOIL7-OIUfsZJfi7bc9TnboX",
+      "videoUrl": "https://drive.google.com/file/d/1EcVequG7jOIL7-OIUfsZJfi7bc9TnboX/preview",
+      "fileName": "026 Bypassing Failed to associate Issue.mp4",
+      "boundAt": "2026-12-01T14:30:14.048Z"
+    },
+    "mega-Nb9kWZRY-m6-v3": {
+      "driveFileId": "1iThkN09jl1UCwmi6SMMNbp3DvqdTeeAG",
+      "videoUrl": "https://drive.google.com/file/d/1iThkN09jl1UCwmi6SMMNbp3DvqdTeeAG/preview",
+      "fileName": "027 Bypassing 0x3  0x4 Errors.mp4",
+      "boundAt": "2026-12-01T14:34:12.795Z"
+    },
+    "mega-Nb9kWZRY-m6-v4": {
+      "driveFileId": "1xUkTcmWWSUkw2re-sWZFNv8NZn7Qw6G_",
+      "videoUrl": "https://drive.google.com/file/d/1xUkTcmWWSUkw2re-sWZFNv8NZn7Qw6G_/preview",
+      "fileName": "028 WPS Lock - What Is It  How To Bypass it.mp4",
+      "boundAt": "2026-12-01T14:35:09.718Z"
+    },
+    "mega-Nb9kWZRY-m6-v5": {
+      "driveFileId": "19NybkSq2O3F6Q-YyC15b2J-UpDD-4414",
+      "videoUrl": "https://drive.google.com/file/d/19NybkSq2O3F6Q-YyC15b2J-UpDD-4414/preview",
+      "fileName": "029 Unlocking WPS.mp4",
+      "boundAt": "2026-12-01T14:37:08.007Z"
+    },
+    "mega-Nb9kWZRY-m7-v1": {
+      "driveFileId": "1n4wsLHllArmsrkMaHf9SvMOopNU7Gch1",
+      "videoUrl": "https://drive.google.com/file/d/1n4wsLHllArmsrkMaHf9SvMOopNU7Gch1/preview",
+      "fileName": "030 Theory Behind Cracking WPAWPA2.mp4",
+      "boundAt": "2026-12-01T14:37:33.028Z"
+    },
+    "mega-Nb9kWZRY-m7-v2": {
+      "driveFileId": "1Zt8GvjG5d16-sYf35VrRC8FBe7esCEwF",
+      "videoUrl": "https://drive.google.com/file/d/1Zt8GvjG5d16-sYf35VrRC8FBe7esCEwF/preview",
+      "fileName": "031 How To Capture The Handshake.mp4",
+      "boundAt": "2026-12-01T14:37:58.443Z"
+    },
+    "mega-Nb9kWZRY-m7-v3": {
+      "driveFileId": "1gofJdzAf-S4PdYtC9I_J6lRt2Menwwy1",
+      "videoUrl": "https://drive.google.com/file/d/1gofJdzAf-S4PdYtC9I_J6lRt2Menwwy1/preview",
+      "fileName": "032 Creating a Wordlist.mp4",
+      "boundAt": "2026-12-01T14:38:20.053Z"
+    },
+    "mega-Nb9kWZRY-m7-v4": {
+      "driveFileId": "1zOXXeLQEhXG9lXNuDCB_j4hzw8Jvsr9G",
+      "videoUrl": "https://drive.google.com/file/d/1zOXXeLQEhXG9lXNuDCB_j4hzw8Jvsr9G/preview",
+      "fileName": "033 Cracking Key Using A Wordlist Attack.mp4",
+      "boundAt": "2026-12-01T14:38:46.963Z"
+    },
+    "mega-Nb9kWZRY-m7-v5": {
+      "driveFileId": "1z7CMQnyH_s7IjNORx645hZ9lOyU0AHxp",
+      "videoUrl": "https://drive.google.com/file/d/1z7CMQnyH_s7IjNORx645hZ9lOyU0AHxp/preview",
+      "fileName": "034 Saving Cracking Progress.mp4",
+      "boundAt": "2026-12-01T14:40:52.089Z"
+    },
+    "mega-Nb9kWZRY-m7-v6": {
+      "driveFileId": "1OfQUMvtIVUB3S26kI6jBPEifIFuheHU1",
+      "videoUrl": "https://drive.google.com/file/d/1OfQUMvtIVUB3S26kI6jBPEifIFuheHU1/preview",
+      "fileName": "035 Using Huge Wordlists With Aircrack-ng Without Wasting Storage.mp4",
+      "boundAt": "2026-12-01T14:42:08.171Z"
+    },
+    "mega-Nb9kWZRY-m7-v7": {
+      "driveFileId": "1Jx7ZSmWsvdX-BtMf-ubRX01HXCkKSEWt",
+      "videoUrl": "https://drive.google.com/file/d/1Jx7ZSmWsvdX-BtMf-ubRX01HXCkKSEWt/preview",
+      "fileName": "036 Saving Cracking Progress When Using Huge Wordlists Without Wasting Storage.mp4",
+      "boundAt": "2026-12-01T14:43:06.202Z"
+    },
+    "mega-Nb9kWZRY-m7-v8": {
+      "driveFileId": "1klk54ZZFJdHqchStBJnraICs2wOUJ5be",
+      "videoUrl": "https://drive.google.com/file/d/1klk54ZZFJdHqchStBJnraICs2wOUJ5be/preview",
+      "fileName": "037 Speeding the Cracking Process Using Rainbow Tables.mp4",
+      "boundAt": "2026-12-01T14:43:28.775Z"
+    },
+    "mega-Nb9kWZRY-m7-v9": {
+      "driveFileId": "1UIfjMtRTG50khG38nfdbt4D7CExQY1tv",
+      "videoUrl": "https://drive.google.com/file/d/1UIfjMtRTG50khG38nfdbt4D7CExQY1tv/preview",
+      "fileName": "038 Cracking WPAWPA2 Much Faster Using GPU - Part 1.mp4",
+      "boundAt": "2026-12-01T14:44:05.440Z"
+    },
+    "mega-Nb9kWZRY-m7-v10": {
+      "driveFileId": "1Pv4p32Bet3NLExM0K3Te7dYvTzaKkDXL",
+      "videoUrl": "https://drive.google.com/file/d/1Pv4p32Bet3NLExM0K3Te7dYvTzaKkDXL/preview",
+      "fileName": "039 Cracking WPAWPA2 Much Faster Using GPU - Part 2.mp4",
+      "boundAt": "2026-12-01T14:45:34.730Z"
+    },
+    "mega-Nb9kWZRY-m8-v1": {
+      "driveFileId": "1VV8dPrdfOn6icvM-9bIySPjRTySN7Spu",
+      "videoUrl": "https://drive.google.com/file/d/1VV8dPrdfOn6icvM-9bIySPjRTySN7Spu/preview",
+      "fileName": "040 What is WPAWPA2 Enterprise  How it Works.mp4",
+      "boundAt": "2026-12-01T14:47:25.868Z"
+    },
+    "mega-Nb9kWZRY-m8-v2": {
+      "driveFileId": "1O2MwZjYHU2yBgi7nHP7c0DJsAaOkHq8H",
+      "videoUrl": "https://drive.google.com/file/d/1O2MwZjYHU2yBgi7nHP7c0DJsAaOkHq8H/preview",
+      "fileName": "041 How To Hack WPAWPA2 Enterprise.mp4",
+      "boundAt": "2026-12-01T14:48:28.429Z"
+    },
+    "mega-Nb9kWZRY-m8-v3": {
+      "driveFileId": "1LdNnDuMMQhFYS3BMw2Yx8TERpGZQ58OK",
+      "videoUrl": "https://drive.google.com/file/d/1LdNnDuMMQhFYS3BMw2Yx8TERpGZQ58OK/preview",
+      "fileName": "042 Stealing Login Credentials.mp4",
+      "boundAt": "2026-12-01T14:50:29.655Z"
+    },
+    "mega-Nb9kWZRY-m8-v4": {
+      "driveFileId": "1xOrBmV_KsC79BuKJfvLhfK0Wslo3ar4f",
+      "videoUrl": "https://drive.google.com/file/d/1xOrBmV_KsC79BuKJfvLhfK0Wslo3ar4f/preview",
+      "fileName": "043 Cracking Login Credentials.mp4",
+      "boundAt": "2026-12-01T14:51:45.397Z"
+    },
+    "mega-Nb9kWZRY-m9-v1": {
+      "driveFileId": "1qGER9vJ5XVxBpExDEzM800hRodtTMLhm",
+      "videoUrl": "https://drive.google.com/file/d/1qGER9vJ5XVxBpExDEzM800hRodtTMLhm/preview",
+      "fileName": "044 Securing Systems From The Above Attacks.mp4",
+      "boundAt": "2026-12-01T14:53:33.940Z"
+    },
+    "mega-Nb9kWZRY-m9-v2": {
+      "driveFileId": "1Q2CywIZdQXVLHqzm_7OyxGTYXS7cG7CH",
+      "videoUrl": "https://drive.google.com/file/d/1Q2CywIZdQXVLHqzm_7OyxGTYXS7cG7CH/preview",
+      "fileName": "045 How to Configure Wireless Security Settings To Secure Your Network.mp4",
+      "boundAt": "2026-12-01T14:55:07.060Z"
+    },
+    "mega-Nb9kWZRY-m10-d1": {
+      "driveFileId": "189wMawgC2hQn0MwY_hSbNLfDlA-PWvM5",
+      "videoUrl": "https://drive.google.com/file/d/189wMawgC2hQn0MwY_hSbNLfDlA-PWvM5/preview",
+      "fileName": "046 Bonus Lecture - Whats Next.html",
+      "boundAt": "2026-12-01T14:55:31.906Z"
+    }
+  }
+}

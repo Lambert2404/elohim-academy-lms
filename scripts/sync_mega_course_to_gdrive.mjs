@@ -21,12 +21,86 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const REPO_ROOT = process.cwd();
 const MODULES_PATH = path.join(REPO_ROOT, 'public', 'data', 'mega-courses-modules.json');
 const INDEX_TS_PATH = path.join(REPO_ROOT, 'src', 'data', 'megaCoursesIndex.ts');
 const STREAMS_OUT_PATH = path.join(REPO_ROOT, 'public', 'data', 'drive-course-streams.json');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function quotePs(arg) {
+  return `'${String(arg).replace(/'/g, "''")}'`;
+}
+
+function runGdriveCli(cliArgs, retries = 4) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const out = process.platform === 'win32'
+        ? execFileSync('powershell.exe', ['-NoProfile', '-Command', `& gdrive ${cliArgs.map(quotePs).join(' ')}`], {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe']
+          })
+        : execFileSync('gdrive', cliArgs, {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe']
+          });
+      return out.trim();
+    } catch (err) {
+      const msg = String(err.stderr || err.stdout || err.message || '');
+      if (msg.includes('RATE_LIMIT_EXCEEDED') && attempt < retries) {
+        const waitMs = 20000 * (attempt + 1);
+        console.warn(`  [Rate limit] Waiting ${waitMs / 1000}s before retrying gdrive...`);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
+        continue;
+      }
+      throw new Error(`gdrive ${cliArgs.join(' ')} failed: ${msg}`);
+    }
+  }
+}
+
+function gdriveJson(cliArgs) {
+  const out = runGdriveCli([...cliArgs, '--json']);
+  if (!out) return null;
+  try {
+    return JSON.parse(out);
+  } catch {
+    const idMatch = out.match(/ID:\s*([a-zA-Z0-9_-]+)/i) || out.match(/\b([a-zA-Z0-9_-]{25,})\b/);
+    if (idMatch) return { id: idMatch[1], raw: out };
+    throw new Error(`Unexpected gdrive output: ${out}`);
+  }
+}
+
+async function gdriveEnsureFolderCli(name, parentId = null) {
+  await sleep(300);
+  const existing = gdriveJson(parentId ? ['readonly', 'ls', parentId, '--max', '200'] : ['readonly', 'ls', '--max', '200']) || [];
+  const hit = existing.find(it => it.name === name && it.mimeType === 'application/vnd.google-apps.folder');
+  if (hit) return hit.id;
+  await sleep(300);
+  const args = ['mutate', 'mkdir', name];
+  if (parentId) args.push('--parent', parentId);
+  const created = gdriveJson(args);
+  return created.id;
+}
+
+async function crawlGdriveCliGentle(folderId, depth = 0) {
+  if (depth > 3) return [];
+  await sleep(350);
+  const items = gdriveJson(['readonly', 'ls', folderId, '--max', '200']) || [];
+  const files = [];
+  for (const it of items) {
+    if (it.mimeType === 'application/vnd.google-apps.folder') {
+      const nested = await crawlGdriveCliGentle(it.id, depth + 1);
+      files.push(...nested);
+    } else {
+      files.push({ name: it.name, id: it.id, mimeType: it.mimeType });
+    }
+  }
+  return files;
+}
 
 function parseArgs(argv) {
   const args = {};
@@ -76,18 +150,19 @@ const normName = s => (s || '').toLowerCase().replace(/\.[^.]+$/, '').replace(/[
 
 async function loadMegaJs() {
   const candidates = [
-    path.join(REPO_ROOT, 'node_modules', 'megajs', 'dist', 'main.node-cjs.cjs'),
-    path.join(REPO_ROOT, 'node_modules', 'megajs', 'dist', 'main.browser-es.mjs'),
-    'C:/Users/lambe/.gemini/antigravity/brain/a85fbb10-fbda-42be-b519-40f2eff2227c/scratch/node_modules/megajs/dist/main.node-cjs.cjs'
+    path.join(REPO_ROOT, 'node_modules', 'megajs', 'dist', 'main.node-es.mjs'),
+    path.join(REPO_ROOT, 'node_modules', 'megajs', 'dist', 'main.node-cjs.js'),
+    'C:/Users/lambe/.gemini/antigravity/brain/a85fbb10-fbda-42be-b519-40f2eff2227c/scratch/node_modules/megajs/dist/main.node-es.mjs',
+    'C:/Users/lambe/.gemini/antigravity/brain/a85fbb10-fbda-42be-b519-40f2eff2227c/scratch/node_modules/megajs/dist/main.node-cjs.js'
   ];
   const req = createRequire(import.meta.url);
   for (const c of candidates) {
     if (fs.existsSync(c)) {
-      return c.endsWith('.cjs') ? req(c) : await import(c);
+      return c.endsWith('.mjs') ? await import(pathToFileURL(c).href) : req(c);
     }
   }
   try {
-    return req('megajs');
+    return await import('megajs');
   } catch {
     throw new Error('megajs is not installed. Run: npm install megajs --no-save');
   }
@@ -289,6 +364,40 @@ async function main() {
     return;
   }
 
+  // Mode 1B: Scan an authenticated Google Drive folder gently via `gdrive` CLI
+  if (args['sync-existing-drive-folder']) {
+    const folderId = String(args['sync-existing-drive-folder']).match(/folders\/([a-zA-Z0-9_-]+)/)?.[1] || String(args['sync-existing-drive-folder']);
+    console.log(`Scanning authenticated Google Drive folder via gdrive CLI: ${folderId}...`);
+    const driveFiles = await crawlGdriveCliGentle(folderId);
+    console.log(`Found ${driveFiles.length} file(s) inside Google Drive folder.`);
+
+    let boundCount = 0;
+    const now = new Date().toISOString();
+    for (const df of driveFiles) {
+      const cleanDf = normName(df.name);
+      const hit =
+        flatLessons.find(l => normName(l.f) === cleanDf || normName(l.t) === cleanDf) ||
+        flatLessons.find(l => cleanDf && (normName(l.t).includes(cleanDf) || cleanDf.includes(normName(l.t))));
+      if (hit) {
+        streams[courseMeta.id][hit.id] = {
+          driveFileId: df.id,
+          videoUrl: `https://drive.google.com/file/d/${df.id}/preview`,
+          fileName: df.name,
+          boundAt: now
+        };
+        boundCount++;
+      }
+    }
+
+    if (!args['dry-run']) {
+      saveStreams(streams);
+      console.log(`Saved ${boundCount} Google Drive stream binding(s) into public/data/drive-course-streams.json`);
+    } else {
+      console.log(`[DRY-RUN] Would bind ${boundCount} files to ${courseMeta.id}.`);
+    }
+    return;
+  }
+
   // Mode 2: Dry-run or Live Direct MEGA -> Google Drive transfer for THIS isolated course
   const videoAndDocLessons = flatLessons.filter(l => l.h);
   if (args['dry-run']) {
@@ -303,31 +412,52 @@ async function main() {
   }
 
   const megaUrl = args['mega-url'] || process.env.MEGA_SOURCE_URL;
+  const useGdriveCli = Boolean(args['use-gdrive-cli']);
+  const shareAnyone = Boolean(args['share-anyone']);
   const driveToken = args.token || process.env.GOOGLE_OAUTH_ACCESS_TOKEN;
   if (!megaUrl) throw new Error('Missing --mega-url <MEGA_FOLDER_URL> or MEGA_SOURCE_URL env var.');
-  if (!driveToken) throw new Error('Missing --token <GOOGLE_OAUTH_ACCESS_TOKEN> or GOOGLE_OAUTH_ACCESS_TOKEN env var.');
+  if (!useGdriveCli && !driveToken) throw new Error('Pass --use-gdrive-cli OR provide --token <GOOGLE_OAUTH_ACCESS_TOKEN>.');
 
   const megaMod = await loadMegaJs();
   const File = megaMod.File || megaMod.default?.File;
   console.log('Connecting to MEGA shared folder (server-side extraction only)...');
   const rootFolder = File.fromURL(megaUrl);
-  await new Promise((resolve, reject) => rootFolder.loadAttributes((err) => (err ? reject(err) : resolve())));
+  await rootFolder.loadAttributes();
 
-  // Build handle -> megajs File lookup
+  // Build handle -> megajs File lookup (megajs shared children expose [rootId, nodeHandle])
   const handleMap = new Map();
   function indexMegaNodes(node) {
-    if (node.downloadId) handleMap.set(node.downloadId, node);
+    const h = Array.isArray(node.downloadId) ? node.downloadId[1] : node.downloadId;
+    if (h) handleMap.set(h, node);
     if (node.nodeId) handleMap.set(node.nodeId, node);
     for (const ch of node.children || []) indexMegaNodes(ch);
   }
   indexMegaNodes(rootFolder);
 
-  const rootDriveId = await ensureDriveFolder(driveToken, 'ELOHIM_ACADEMY_COURSES');
-  const courseDriveId = await ensureDriveFolder(driveToken, courseMeta.title.slice(0, 120), rootDriveId);
+  const rootDriveId = useGdriveCli
+    ? await gdriveEnsureFolderCli('ELOHIM_ACADEMY_COURSES')
+    : await ensureDriveFolder(driveToken, 'ELOHIM_ACADEMY_COURSES');
+  const courseDriveId = useGdriveCli
+    ? await gdriveEnsureFolderCli(courseMeta.title.slice(0, 120), rootDriveId)
+    : await ensureDriveFolder(driveToken, courseMeta.title.slice(0, 120), rootDriveId);
+
+  if (useGdriveCli && shareAnyone) {
+    await sleep(300);
+    runGdriveCli(['mutate', 'share', courseDriveId, '--type', 'anyone', '--role', 'reader', '--notify=false']);
+  }
+
   const moduleFolderCache = new Map();
+  const moduleExistingFilesCache = new Map();
+  const tmpDir = path.join(os.tmpdir(), 'elohim_mega_sync', courseMeta.id);
+  fs.mkdirSync(tmpDir, { recursive: true });
 
   let uploadedCount = 0;
   for (const lesson of videoAndDocLessons) {
+    // Skip if already bound in drive-course-streams.json
+    if (streams[courseMeta.id][lesson.id]?.driveFileId && !args.force) {
+      uploadedCount++;
+      continue;
+    }
     const megaNode = handleMap.get(lesson.h);
     if (!megaNode) {
       console.warn(`  [SKIP] Handle ${lesson.h} not found for ${lesson.f}`);
@@ -336,15 +466,44 @@ async function main() {
 
     let modDriveId = moduleFolderCache.get(lesson.modTitle);
     if (!modDriveId) {
-      modDriveId = await ensureDriveFolder(driveToken, lesson.modTitle.slice(0, 120), courseDriveId);
+      modDriveId = useGdriveCli
+        ? await gdriveEnsureFolderCli(lesson.modTitle.slice(0, 120), courseDriveId)
+        : await ensureDriveFolder(driveToken, lesson.modTitle.slice(0, 120), courseDriveId);
       moduleFolderCache.set(lesson.modTitle, modDriveId);
     }
 
     console.log(`  Downloading from MEGA -> Uploading to Drive: ${lesson.f} (${(lesson.s / 1e6).toFixed(1)} MB)...`);
-    const buf = await megaNode.downloadBuffer();
     const ext = path.extname(lesson.f).toLowerCase();
     const mime = ext === '.pdf' ? 'application/pdf' : ext === '.webm' ? 'video/webm' : 'video/mp4';
-    const up = await uploadBufferToDrive(driveToken, modDriveId, lesson.f, mime, buf);
+
+    let up;
+    if (useGdriveCli) {
+      if (!moduleExistingFilesCache.has(modDriveId)) {
+        await sleep(300);
+        const list = gdriveJson(['readonly', 'ls', modDriveId, '--max', '200']) || [];
+        moduleExistingFilesCache.set(modDriveId, new Map(list.map(it => [it.name, it.id])));
+      }
+      const modFiles = moduleExistingFilesCache.get(modDriveId);
+      const dupId = modFiles.get(lesson.f);
+      if (dupId) {
+        up = { id: dupId, reused: true };
+      } else {
+        const tmpFile = path.join(tmpDir, lesson.f.replace(/[\\/:*?"<>|]/g, '_'));
+        const buf = await megaNode.downloadBuffer();
+        fs.writeFileSync(tmpFile, buf);
+        try {
+          await sleep(350);
+          const res = gdriveJson(['mutate', 'upload', tmpFile, '--parent', modDriveId, '--mime-type', mime]);
+          up = { id: res.id, reused: false };
+          modFiles.set(lesson.f, res.id);
+        } finally {
+          if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+        }
+      }
+    } else {
+      const buf = await megaNode.downloadBuffer();
+      up = await uploadBufferToDrive(driveToken, modDriveId, lesson.f, mime, buf);
+    }
 
     streams[courseMeta.id][lesson.id] = {
       driveFileId: up.id,
@@ -354,7 +513,7 @@ async function main() {
     };
     uploadedCount++;
     saveStreams(streams); // Persist progressively after every lecture
-    console.log(`    -> Ready: https://drive.google.com/file/d/${up.id}/preview ${up.reused ? '(reused existing)' : '(uploaded & copy-locked)'}`);
+    console.log(`    -> Ready: https://drive.google.com/file/d/${up.id}/preview ${up.reused ? '(reused existing)' : '(uploaded)'}`);
   }
 
   console.log(`\nCompleted "${courseMeta.title}": ${uploadedCount} stream(s) saved to public/data/drive-course-streams.json.`);
