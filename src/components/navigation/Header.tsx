@@ -90,11 +90,13 @@ export const Header: React.FC<HeaderProps> = ({
             <Menu className="w-5 h-5" />
           </button>
         )}
-        <span className="text-[11px] uppercase font-semibold text-slate-500 dark:text-slate-500 tracking-wider hidden md:inline truncate max-w-[160px] shrink-0">
-          {activeCourseTitle ? activeCourseTitle.split('–')[0].trim() : getBreadcrumbLabel(currentView)}
+        <span className="text-[11px] uppercase font-semibold text-slate-500 dark:text-slate-500 tracking-wider hidden lg:inline truncate max-w-[140px]">
+          {['dashboard', 'catalog', 'admin', 'verify'].includes(currentView)
+            ? getBreadcrumbLabel(currentView)
+            : (activeCourseTitle ? activeCourseTitle.split('–')[0].trim() : getBreadcrumbLabel(currentView))}
         </span>
-        <span className="text-slate-300 dark:text-slate-700 hidden md:inline shrink-0">/</span>
-        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+        <span className="text-slate-300 dark:text-slate-700 hidden lg:inline shrink-0">/</span>
+        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate min-w-0">
           {currentTitle}
         </span>
       </div>
@@ -157,17 +159,19 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        {/* Progress Pill */}
-        <div className="flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
-          <span className="text-slate-500 dark:text-slate-400 hidden md:inline">{t('lbl_progress')}:</span>
-          <span className="font-bold text-blue-600 dark:text-cyan-400 font-mono pr-1">{overallPercentage}%</span>
-          <div className="w-10 sm:w-12 bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
-            <div
-              className="bg-blue-600 dark:bg-cyan-500 h-full rounded-full transition-all duration-300"
-              style={{ width: `${overallPercentage}%` }}
-            />
+        {/* Progress Pill (Course workspace & Student portal only) */}
+        {currentView !== 'admin' && (
+          <div className="hidden xl:flex items-center gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+            <span className="text-slate-500 dark:text-slate-400">{t('lbl_progress')}:</span>
+            <span className="font-bold text-blue-600 dark:text-cyan-400 font-mono pr-1">{overallPercentage}%</span>
+            <div className="w-10 sm:w-12 bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div
+                className="bg-blue-600 dark:bg-cyan-500 h-full rounded-full transition-all duration-300"
+                style={{ width: `${overallPercentage}%` }}
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Theme Toggle (Light / Dark) */}
         <button
@@ -211,7 +215,7 @@ export const Header: React.FC<HeaderProps> = ({
         )}
 
         {/* Simulator fast launcher button */}
-        {currentView !== 'simulator' && (
+        {currentView !== 'simulator' && currentView !== 'admin' && (
           <button
             onClick={onOpenSimulator}
             className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white text-xs font-semibold transition shadow-xs"
