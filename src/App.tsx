@@ -347,7 +347,16 @@ export function App() {
   };
 
   const activeUserId = currentUser ? currentUser.id : 'guest-student';
-  const activeCourse = courseService.getCourseById(activeCourseId) || courseService.getAllCourses()[0];
+  const resolvedCourse = courseService.getCourseById(activeCourseId);
+  const activeCourse = resolvedCourse || courseService.getAllCourses()[0];
+
+  useEffect(() => {
+    courseService.ensureDefaultEnrollments(activeUserId);
+    if (!resolvedCourse && activeCourse && activeCourseId !== activeCourse.id) {
+      setActiveCourseId(activeCourse.id);
+    }
+  }, [activeUserId, resolvedCourse, activeCourse, activeCourseId]);
+
   const activeCourseState = progressService.getCourseState(activeUserId, activeCourse.id);
 
   // Dynamic Course Modules Resolver
@@ -610,6 +619,7 @@ export function App() {
         currentUser={currentUser}
         activeCourseTitle={activeCourse?.title}
         activeCourseId={activeCourse?.id}
+        hidden={currentView === 'admin'}
       />
 
       {/* Checkout Modal */}

@@ -71,21 +71,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onLoginAsAdmin,
   onExitAdmin
 }) => {
-  const isStaff = currentUser && (currentUser.role === 'admin' || currentUser.role === 'instructor');
-
-  if (!isStaff) {
-    return (
-      <AdminAuthGate
-        onSuccess={(user) => {
-          if (onLoginAsAdmin) {
-            onLoginAsAdmin(user);
-          }
-        }}
-        onCancel={onExitAdmin}
-      />
-    );
-  }
-
   const [activeTab, setActiveTab] = useState<
     'courses' | 'payments' | 'access' | 'whatsapp' | 'emails' | 'instructors' | 'drive' | 'analytics' | 'students' | 'certificates' | 'brand' | 'health'
   >('courses');
@@ -458,17 +443,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   if (!isAuthorized) {
     return (
-      <div className="flex-1 flex items-center justify-center p-8 bg-slate-900 text-slate-100">
-        <div className="max-w-md w-full bg-slate-950 border border-slate-800 rounded-3xl p-8 text-center space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto">
-            <Lock className="w-6 h-6" />
-          </div>
-          <h2 className="text-xl font-bold text-white">Institutional Staff Access Required</h2>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            The Administration Console is restricted to authenticated Elohim Academy faculty and administrators. Please log in with an authorized staff account.
-          </p>
-        </div>
-      </div>
+      <AdminAuthGate
+        onSuccess={(user) => {
+          if (onLoginAsAdmin) {
+            onLoginAsAdmin(user);
+          }
+        }}
+        onCancel={onExitAdmin}
+      />
     );
   }
 
@@ -2201,7 +2183,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
                       <div>
                         <h3 className="text-xs font-bold text-slate-900 dark:text-white capitalize">{sub.name}</h3>
-                        <span className="text-[10px] text-slate-400">Latency: {sub.latencyMs}ms</span>
+                        <span className="text-[10px] text-slate-400">
+                          {sub.latencyMs !== undefined ? `Latency: ${sub.latencyMs}ms` : sub.provider}
+                        </span>
                       </div>
                     </div>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${statusColors[sub.status]}`}>

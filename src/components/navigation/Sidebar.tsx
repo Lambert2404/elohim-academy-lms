@@ -84,13 +84,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [userId, activeCourseId, progress]);
 
   const enrolledCourses = useMemo(() => {
-    const list = courseService.getUserEnrollments(userId);
+    const list = courseService.ensureDefaultEnrollments(userId);
     return list
       .map(enr => allCourses.find(c => c.id === enr.courseId))
       .filter((c): c is NonNullable<typeof c> =>
         Boolean(c && c.status === 'published' && paymentService.hasCourseAccess(userId, c.id, c.accessType))
       );
-  }, [userId, allCourses.length, currentView]);
+  }, [userId, allCourses.length, currentView, activeCourseId]);
 
   // Is the student inside a specific course workspace? (NetAcad / Udemy style)
   const inCourseWorkspace = currentView !== 'dashboard' && currentView !== 'catalog' && currentView !== 'verify' && currentView !== 'admin';

@@ -80,21 +80,21 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="h-14 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 sm:px-6 z-10 select-none transition-colors">
       {/* Breadcrumb / Title */}
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden mr-3">
         {onToggleSidebar && (
           <button
             onClick={onToggleSidebar}
-            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden transition"
+            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden transition shrink-0"
             title="Toggle Navigation Menu"
           >
             <Menu className="w-5 h-5" />
           </button>
         )}
-        <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-500 tracking-wider hidden sm:inline">
+        <span className="text-[11px] uppercase font-semibold text-slate-500 dark:text-slate-500 tracking-wider hidden md:inline truncate max-w-[160px] shrink-0">
           {activeCourseTitle ? activeCourseTitle.split('–')[0].trim() : getBreadcrumbLabel(currentView)}
         </span>
-        <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">/</span>
-        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate max-w-[180px] sm:max-w-md">
+        <span className="text-slate-300 dark:text-slate-700 hidden md:inline shrink-0">/</span>
+        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
           {currentTitle}
         </span>
       </div>

@@ -312,7 +312,25 @@ export const courseService = {
     const filtered = courses.filter(c => c.id !== courseId);
     if (filtered.length === courses.length) return false;
     saveCourses(filtered);
+
+    // Purge stale enrollments referencing the deleted course
+    const enrollments = getStoredEnrollments();
+    const cleanedEnrollments = enrollments.filter(e => e.courseId !== courseId);
+    if (cleanedEnrollments.length !== enrollments.length) {
+      saveEnrollments(cleanedEnrollments);
+    }
     return true;
+  },
+
+  ensureDefaultEnrollments(userId: string): CourseEnrollment[] {
+    const existing = this.getUserEnrollments(userId);
+    if (existing.length === 0) {
+      const freePublished = this.getAllCourses().filter(
+        c => c.status === 'published' && c.accessType === 'free'
+      );
+      freePublished.forEach(c => this.enrollStudent(userId, c.id));
+    }
+    return this.getUserEnrollments(userId);
   },
 
   duplicateCourse(courseId: string): Course {

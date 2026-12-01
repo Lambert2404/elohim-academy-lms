@@ -7,16 +7,20 @@ interface WhatsAppSupportWidgetProps {
   currentUser?: UserProfile | null;
   activeCourseTitle?: string;
   activeCourseId?: string;
+  hidden?: boolean;
 }
 
 export const WhatsAppSupportWidget: React.FC<WhatsAppSupportWidgetProps> = ({
   currentUser,
   activeCourseTitle,
-  activeCourseId
+  activeCourseId,
+  hidden = false
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<'enrollment' | 'payment_assistance' | 'support' | 'general'>('enrollment');
   const [customNote, setCustomNote] = useState('');
+
+  if (hidden) return null;
 
   const handleLaunchWhatsApp = () => {
     const url = whatsappService.generateWhatsAppLink({
