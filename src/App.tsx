@@ -12,6 +12,10 @@ import { CertificateModal } from './components/exam/CertificateModal';
 // LMS Multi-Course & Enhancement Views
 import { CourseCatalogView } from './components/courses/CourseCatalogView';
 import { HomeView } from './components/home/HomeView';
+import { NetworkLabCenterView } from './components/labs/NetworkLabCenterView';
+import { CyberLabCenterView } from './components/labs/CyberLabCenterView';
+import { ToolsResourcesView } from './components/resources/ToolsResourcesView';
+import { CodePlaygroundView } from './components/playground/CodePlaygroundView';
 import { VideoLearningView } from './components/video/VideoLearningView';
 import { ResourceLibraryView } from './components/resources/ResourceLibraryView';
 import { PublicVerificationView } from './components/verification/PublicVerificationView';
@@ -400,6 +404,10 @@ export function App() {
     if (currentView === 'home') return 'Elohim Academy';
     if (currentView === 'dashboard') return 'Overview & Analytics';
     if (currentView === 'catalog') return 'Course Discovery Catalog';
+    if (currentView === 'network-labs') return 'Network Lab Center';
+    if (currentView === 'cyber-labs') return 'Cybersecurity Lab Center';
+    if (currentView === 'playground') return 'Programming Playground';
+    if (currentView === 'tools-hub') return 'Tools & Technical Resources';
     if (currentView === 'videos') return `${activeCourse.title.split('–')[0].trim()} — Video Studio`;
     if (currentView === 'resources') return `${activeCourse.title.split('–')[0].trim()} — Resource Library`;
     if (currentView === 'simulator') return 'Network Simulation Workspace';
@@ -564,6 +572,40 @@ export function App() {
               />
             </div>
           )}
+
+          {currentView === 'network-labs' && (
+            <NetworkLabCenterView
+              activeLabId={selectedLabId}
+              topology={topology}
+              onUpdateTopology={setTopology}
+              labEvaluationResult={labEvaluationResult}
+              completedLabIds={Object.fromEntries(
+                Object.entries(activeCourseState.labProgress || {}).map(([id, st]) => [Number(id), !!st.completed])
+              )}
+              onSelectLab={(labId) => {
+                setSelectedLabId(labId);
+                setLabEvaluationResult(null);
+              }}
+              onRunLabValidation={handleRunLabValidation}
+            />
+          )}
+
+          {currentView === 'cyber-labs' && (
+            <CyberLabCenterView
+              topology={topology}
+              onUpdateTopology={setTopology}
+              labEvaluationResult={labEvaluationResult}
+              onSelectLab={(labId) => {
+                setSelectedLabId(labId);
+                setLabEvaluationResult(null);
+              }}
+              onRunLabValidation={handleRunLabValidation}
+            />
+          )}
+
+          {currentView === 'tools-hub' && <ToolsResourcesView />}
+
+          {currentView === 'playground' && <CodePlaygroundView />}
 
           {currentView === 'admin' && (
             <div className="flex-1 overflow-y-auto">

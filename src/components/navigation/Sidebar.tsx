@@ -24,7 +24,10 @@ import {
   Lock,
   ArrowLeft,
   GraduationCap,
-  Home
+  Home,
+  ShieldAlert,
+  Wrench,
+  Code2
 } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 
@@ -32,6 +35,10 @@ export type NavView =
   | 'home'
   | 'dashboard'
   | 'catalog'
+  | 'network-labs'
+  | 'cyber-labs'
+  | 'tools-hub'
+  | 'playground'
   | 'module'
   | 'lab'
   | 'simulator'
@@ -485,6 +492,58 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <Compass className="w-4 h-4 text-cyan-400 shrink-0" />
                 <span>{t('nav_catalog')}</span>
+              </button>
+
+              <div className="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Practice &amp; Resources
+              </div>
+
+              <button
+                onClick={() => handleNavClick('network-labs')}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition ${
+                  currentView === 'network-labs'
+                    ? 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 font-semibold'
+                    : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                }`}
+              >
+                <Network className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>Network Lab Center</span>
+              </button>
+
+              <button
+                onClick={() => handleNavClick('cyber-labs')}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition ${
+                  currentView === 'cyber-labs'
+                    ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 font-semibold'
+                    : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                }`}
+              >
+                <ShieldAlert className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Cybersecurity Labs</span>
+              </button>
+
+              <button
+                onClick={() => handleNavClick('playground')}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition ${
+                  currentView === 'playground'
+                    ? 'bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 font-semibold'
+                    : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                }`}
+              >
+                <Code2 className="w-4 h-4 text-indigo-400 shrink-0" />
+                <span>Code Playground</span>
+              </button>
+
+              <button
+                onClick={() => handleNavClick('tools-hub')}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition ${
+                  currentView === 'tools-hub'
+                    ? 'bg-amber-500/10 text-amber-300 border border-amber-500/30 font-semibold'
+                    : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                }`}
+              >
+                <Wrench className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>Tools &amp; Resources</span>
               </button>
 
               <button
