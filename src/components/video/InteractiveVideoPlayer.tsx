@@ -72,8 +72,15 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
   };
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [driveSyncActive, setDriveSyncActive] = useState<boolean>(() => isIframeEmbed);
   const [currentTime, setCurrentTime] = useState(savedPosition);
   const [duration, setDuration] = useState(lesson.durationSeconds);
+
+  useEffect(() => {
+    setCurrentTime(savedPosition);
+    setDuration(lesson.durationSeconds);
+    setDriveSyncActive(isIframeEmbed);
+  }, [lesson.id, lesson.durationSeconds, savedPosition, isIframeEmbed]);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -141,7 +148,7 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
     }
   }, [savedPosition, isIframeEmbed]);
 
-  // Periodic position autosave
+  // Periodic position autosave (HTML5 video & embedded Google Drive study sync)
   useEffect(() => {
     const interval = setInterval(() => {
       if (videoRef.current && isPlaying && !isIframeEmbed) {
@@ -149,11 +156,37 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
           Math.floor(videoRef.current.currentTime),
           Array.from(finishedCheckpoints)
         );
+      } else if (isIframeEmbed && driveSyncActive) {
+        onSavePosition(
+          Math.floor(currentTime),
+          Array.from(finishedCheckpoints)
+        );
       }
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [isPlaying, finishedCheckpoints, onSavePosition, isIframeEmbed]);
+  }, [isPlaying, driveSyncActive, currentTime, finishedCheckpoints, onSavePosition, isIframeEmbed]);
+
+  // Embedded Google Drive Study-Sync Timer: triggers interactive checkpoints during /preview playback
+  useEffect(() => {
+    if (!isIframeEmbed || !driveSyncActive || activeCheckpoint) return;
+    const tick = setInterval(() => {
+      setCurrentTime((prev) => {
+        const next = Math.min(duration || lesson.durationSeconds, prev + 1);
+        const upcoming = lesson.checkpoints.find(
+          (cp) => !finishedCheckpoints.has(cp.id) && Math.abs(cp.timestampSeconds - next) < 1
+        );
+        if (upcoming) {
+          setDriveSyncActive(false);
+          setActiveCheckpoint(upcoming);
+          setSelectedOption(null);
+          setCheckpointSubmitted(false);
+        }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [isIframeEmbed, driveSyncActive, activeCheckpoint, duration, lesson.durationSeconds, lesson.checkpoints, finishedCheckpoints]);
 
   // Fullscreen change listener
   useEffect(() => {
@@ -248,7 +281,9 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
     setActiveCheckpoint(null);
     setSelectedOption(null);
     setCheckpointSubmitted(false);
-    if (videoRef.current && !isDriveVideo) {
+    if (isIframeEmbed) {
+      setDriveSyncActive(true);
+    } else if (videoRef.current) {
       videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
     }
   };
@@ -556,40 +591,84 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
               </div>
             </div>
           ) : (
-            /* Embedded Google Drive / Single-File Stream Actions Toolbar */
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-300 font-semibold border border-blue-400/30 text-[11px]">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {isDriveVideo ? 'Google Drive Embedded Classroom Stream' : 'Isolated Lecture Stream'}
-                </span>
-                <span className="text-slate-400 font-mono text-[11px]">
-                  Duration: {formatSeconds(lesson.durationSeconds)}
-                </span>
+            /* Embedded Google Drive / Single-File Stream Actions Toolbar with Interactive Study-Sync Timeline */
+            <div className="space-y-2 text-xs">
+              <div className="relative flex items-center">
+                <input
+                  type="range"
+                  min="0"
+                  max={duration || 100}
+                  value={currentTime}
+                  onChange={(e) => setCurrentTime(parseFloat(e.target.value))}
+                  aria-label="Study Sync & Checkpoint Timeline"
+                  className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-400 focus:outline-hidden"
+                />
+                {lesson.checkpoints.map((cp) => {
+                  const pct = duration > 0 ? (cp.timestampSeconds / duration) * 100 : 0;
+                  const done = finishedCheckpoints.has(cp.id);
+                  return (
+                    <button
+                      type="button"
+                      key={cp.id}
+                      onClick={() => {
+                        setDriveSyncActive(false);
+                        setActiveCheckpoint(cp);
+                        setSelectedOption(null);
+                        setCheckpointSubmitted(false);
+                      }}
+                      title={`${cp.title} (${formatSeconds(cp.timestampSeconds)})`}
+                      style={{ left: `${Math.min(98, Math.max(2, pct))}%` }}
+                      className={`absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full border-2 border-slate-900 shadow-xs transition cursor-pointer ${
+                        done ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+                      }`}
+                    />
+                  );
+                })}
               </div>
 
-              <div className="flex items-center gap-2">
-                {lesson.checkpoints.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
                   <button
-                    onClick={() => {
-                      const nextCp = lesson.checkpoints.find(c => !finishedCheckpoints.has(c.id)) || lesson.checkpoints[0];
-                      setActiveCheckpoint(nextCp);
-                      setSelectedOption(null);
-                      setCheckpointSubmitted(false);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5"
+                    type="button"
+                    onClick={() => setDriveSyncActive(prev => !prev)}
+                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-400 transition"
+                    title={driveSyncActive ? 'Pause Study-Sync Checkpoints Timer' : 'Resume Study-Sync Checkpoints Timer'}
                   >
-                    <HelpCircle className="w-3.5 h-3.5" />
-                    Quiz Checkpoint ({finishedCheckpoints.size}/{lesson.checkpoints.length})
+                    {driveSyncActive ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
                   </button>
-                )}
-                <button
-                  onClick={() => onCompleteVideo(checkpointPoints)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition inline-flex items-center gap-1.5 shadow-xs"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Mark Lecture Completed
-                </button>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-300 font-semibold border border-blue-400/30 text-[11px]">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {isDriveVideo ? 'Google Drive Embedded Classroom Stream' : 'Isolated Lecture Stream'}
+                  </span>
+                  <span className="text-slate-400 font-mono text-[11px]">
+                    {formatSeconds(currentTime)} / {formatSeconds(duration || lesson.durationSeconds)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {lesson.checkpoints.length > 0 && (
+                    <button
+                      onClick={() => {
+                        setDriveSyncActive(false);
+                        const nextCp = lesson.checkpoints.find(c => !finishedCheckpoints.has(c.id)) || lesson.checkpoints[0];
+                        setActiveCheckpoint(nextCp);
+                        setSelectedOption(null);
+                        setCheckpointSubmitted(false);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      Quiz Checkpoint ({finishedCheckpoints.size}/{lesson.checkpoints.length})
+                    </button>
+                  )}
+                  <button
+                    onClick={() => onCompleteVideo(checkpointPoints)}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition inline-flex items-center gap-1.5 shadow-xs"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Mark Lecture Completed
+                  </button>
+                </div>
               </div>
             </div>
           )}

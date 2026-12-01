@@ -554,6 +554,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setDriveManifestInput('');
   };
 
+  const handleImportDriveManifestFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      await megaCatalogService.ensureCatalogLoaded();
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) {
+        setDriveManifestInput(text);
+        setMegaUploadMsg(`Loaded single-course JSON array from "${file.name}". Click "Bind Google Drive Streams to Course" to apply to ${selectedMegaCourseId}.`);
+      } else if (parsed && typeof parsed === 'object') {
+        const res = megaCatalogService.importDriveStreamsManifestJson(parsed);
+        setMegaLoadedTick(t => t + 1);
+        setMegaUploadMsg(`Imported global manifest "${file.name}": ${res.streamsImported} Drive stream(s) across ${res.coursesImported} course(s) are now active in InteractiveVideoPlayer!`);
+      }
+    } catch (err) {
+      setMegaUploadMsg(`Manifest JSON error: ${err instanceof Error ? err.message : 'invalid file'}`);
+    }
+    e.target.value = '';
+  };
+
+  const handleDownloadMergedStreamsManifest = () => {
+    const merged = megaCatalogService.exportAllDriveStreamsManifest();
+    const blob = new Blob([JSON.stringify(merged, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'drive-course-streams.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (!isAuthorized) {
     return (
       <AdminAuthGate
@@ -1986,6 +2018,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold transition"
                       >
                         Bind Google Drive Streams to Course
+                      </button>
+                      <label className="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold cursor-pointer transition">
+                        Import drive-course-streams.json
+                        <input
+                          type="file"
+                          accept=".json,application/json"
+                          onChange={handleImportDriveManifestFile}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleDownloadMergedStreamsManifest}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
+                      >
+                        Export Global Manifest JSON
                       </button>
                       <button
                         type="button"

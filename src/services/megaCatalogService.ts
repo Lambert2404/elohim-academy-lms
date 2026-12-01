@@ -45,6 +45,7 @@ const STORAGE_DRIVE_BINDINGS_KEY = 'elohim_course_drive_streams_v1';
 const STORAGE_DRIVE_FOLDER_META_KEY = 'elohim_course_drive_folders_v1';
 
 let modulesCatalogCache: Record<string, CompactMegaModule[]> | null = null;
+let staticDriveStreamsCache: Record<string, Record<string, CourseDriveBinding>> = {};
 let catalogFetchPromise: Promise<Record<string, CompactMegaModule[]>> | null = null;
 
 function formatBytes(bytes: number): string {
@@ -71,6 +72,12 @@ function getDriveBindingsMap(): Record<string, Record<string, CourseDriveBinding
   } catch {
     return {};
   }
+}
+
+function getMergedCourseBindings(courseId: string): Record<string, CourseDriveBinding> {
+  const globalBindings = staticDriveStreamsCache[courseId] || {};
+  const localBindings = getDriveBindingsMap()[courseId] || {};
+  return { ...globalBindings, ...localBindings };
 }
 
 function getDriveFolderMetaMap(): Record<string, CourseDriveFolderMeta> {
@@ -222,9 +229,16 @@ export const megaCatalogService = {
 
     catalogFetchPromise = (async () => {
       try {
-        const res = await fetch('./data/mega-courses-modules.json');
-        if (res.ok) {
-          const parsed = await res.json();
+        const [modRes, driveRes] = await Promise.all([
+          fetch('./data/mega-courses-modules.json'),
+          fetch('./data/drive-course-streams.json').catch(() => null)
+        ]);
+        if (driveRes && driveRes.ok) {
+          const parsedDrive = await driveRes.json();
+          staticDriveStreamsCache = parsedDrive && typeof parsedDrive === 'object' ? parsedDrive : {};
+        }
+        if (modRes.ok) {
+          const parsed = await modRes.json();
           modulesCatalogCache = parsed || {};
           return modulesCatalogCache!;
         }
@@ -291,7 +305,7 @@ export const megaCatalogService = {
   },
 
   getCourseDriveBindings(courseId: string): Record<string, CourseDriveBinding> {
-    return getDriveBindingsMap()[courseId] || {};
+    return getMergedCourseBindings(courseId);
   },
 
   getCourseDriveFolderMeta(courseId: string): CourseDriveFolderMeta | null {
@@ -370,7 +384,7 @@ export const megaCatalogService = {
     }
 
     const uploadedMap = getUploadedMediaMap();
-    const courseBindings = getDriveBindingsMap()[courseId] || {};
+    const courseBindings = getMergedCourseBindings(courseId);
     const resolvedTitle = courseTitle || MEGA_COURSES_INDEX.find(c => c.id === courseId)?.title || 'Cybersecurity Course';
 
     return modulesCatalogCache[courseId].map((cm, mIdx) => {
@@ -504,7 +518,7 @@ export const megaCatalogService = {
   getCourseStreamStats(courseId: string): { totalLessons: number; streamReadyCount: number; driveCount: number; cloudCount: number } {
     const mods = modulesCatalogCache?.[courseId] || [];
     const uploadedMap = getUploadedMediaMap();
-    const bindings = getDriveBindingsMap()[courseId] || {};
+    const bindings = getMergedCourseBindings(courseId);
     let totalLessons = 0;
     let driveCount = 0;
     let cloudCount = 0;
@@ -526,6 +540,29 @@ export const megaCatalogService = {
       driveCount,
       cloudCount
     };
+  },
+
+  importDriveStreamsManifestJson(manifest: Record<string, Record<string, CourseDriveBinding>>): { coursesImported: number; streamsImported: number } {
+    const current = getDriveBindingsMap();
+    let coursesImported = 0;
+    let streamsImported = 0;
+    for (const [cid, lessonMap] of Object.entries(manifest || {})) {
+      if (!lessonMap || typeof lessonMap !== 'object' || Array.isArray(lessonMap)) continue;
+      current[cid] = { ...(current[cid] || {}), ...lessonMap };
+      coursesImported++;
+      streamsImported += Object.keys(lessonMap).length;
+    }
+    localStorage.setItem(STORAGE_DRIVE_BINDINGS_KEY, JSON.stringify(current));
+    return { coursesImported, streamsImported };
+  },
+
+  exportAllDriveStreamsManifest(): Record<string, Record<string, CourseDriveBinding>> {
+    const localMap = getDriveBindingsMap();
+    const merged: Record<string, Record<string, CourseDriveBinding>> = { ...staticDriveStreamsCache };
+    for (const [cid, map] of Object.entries(localMap)) {
+      merged[cid] = { ...(merged[cid] || {}), ...map };
+    }
+    return merged;
   },
 
   getAllCollections(): string[] {
