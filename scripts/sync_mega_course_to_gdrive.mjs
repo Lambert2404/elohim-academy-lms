@@ -82,14 +82,18 @@ function gdriveJson(cliArgs) {
   }
 }
 
-async function downloadMegaWithRetry(megaNode, fileName, retries = 4) {
+async function downloadMegaWithRetry(megaNode, fileName, retries = 5) {
   for (let i = 0; i <= retries; i++) {
     try {
       return await megaNode.downloadBuffer();
     } catch (err) {
+      const msg = String(err.message || err);
       if (i < retries) {
-        const waitMs = 10000 * (i + 1);
-        console.warn(`  [MEGA fetch retry ${i + 1}] "${fileName}" (${err.message}) — waiting ${waitMs / 1000}s...`);
+        const bwMatch = msg.match(/Bandwidth limit reached:\s*(\d+)\s*seconds/i);
+        const waitMs = bwMatch
+          ? (Math.min(Number(bwMatch[1]), 3600) + 15) * 1000
+          : 10000 * (i + 1);
+        console.warn(`  [MEGA retry ${i + 1}] "${fileName}" (${msg}) — waiting ${Math.round(waitMs / 1000)}s...`);
         await sleep(waitMs);
         continue;
       }
