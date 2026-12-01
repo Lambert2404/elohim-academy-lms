@@ -633,7 +633,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     <span className="text-xs text-slate-400">Dedicated Course Stream</span>
                   </div>
 
-                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                     {activeCourseVideos.slice(0, 6).map((vid) => {
                       const vState = progressService.getVideoProgress(userId, vid.id, activeCourse.id);
                       return (
@@ -655,6 +655,55 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         </div>
                       );
                     })}
+                  </div>
+                  {activeCourseFeatures.includes('thm_labs') && (
+                    <button
+                      onClick={() => onOpenLab(1)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-600/20 to-indigo-600/20 hover:from-purple-600/30 hover:to-indigo-600/30 border border-purple-500/40 text-purple-200 text-xs font-bold flex items-center justify-between transition"
+                    >
+                      <span className="flex items-center gap-2">
+                        <FlaskConical className="w-4 h-4 text-purple-400" />
+                        <span>Launch Course Cyber Range &amp; Practical Labs</span>
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-purple-900/60 text-purple-300 border border-purple-600/40">
+                        ATTACKBOX
+                      </span>
+                    </button>
+                  )}
+                </div>
+              ) : activeCourseFeatures.includes('thm_labs') ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <FlaskConical className="w-4 h-4 text-purple-400" />
+                      <span>Course Practical Labs (TryHackMe Cyber Range)</span>
+                    </h3>
+                    <span className="text-xs text-purple-300 font-semibold">Course-Isolated</span>
+                  </div>
+
+                  <div className="space-y-2">
+                    {[1, 2, 3].map((labNum) => (
+                      <div
+                        key={labNum}
+                        onClick={() => onOpenLab(labNum)}
+                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800/80 hover:border-purple-500/40 flex items-center justify-between cursor-pointer transition"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="w-6 h-6 rounded-full bg-purple-950 text-purple-300 text-xs font-bold font-mono flex items-center justify-center border border-purple-700/60">
+                            {labNum}
+                          </span>
+                          <div>
+                            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                              {activeCourse.title} — Cyber Range Lab #{labNum}
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              Interactive Kali AttackBox • Wireshark Telemetry • Flag Verification
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-[11px] text-purple-400 font-semibold">Launch</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ) : (

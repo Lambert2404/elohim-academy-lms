@@ -15,14 +15,13 @@ import {
   List,
   Sparkles,
   ChevronRight,
-  ExternalLink,
-  Download,
   Bookmark,
   StickyNote,
   Save,
   Trash2,
   Upload,
-  Video
+  ShieldCheck,
+  Lock
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -45,9 +44,11 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [localVideoUrl, setLocalVideoUrl] = useState<string | null>(null);
-  const effectiveVideoUrl = localVideoUrl || lesson.videoUrl;
+  const effectiveVideoUrl = localVideoUrl || lesson.videoUrl || '';
   const isDriveVideo = effectiveVideoUrl.includes('drive.google.com');
-  const isMegaReferenceOnly = effectiveVideoUrl.includes('mega.nz');
+  const isMegaEmbed = effectiveVideoUrl.includes('mega.nz/embed/');
+  const isIframeEmbed = isDriveVideo || isMegaEmbed;
+  const isProtectedPendingStream = !effectiveVideoUrl || (effectiveVideoUrl.includes('mega.nz') && !isMegaEmbed);
 
   useEffect(() => {
     return () => {
@@ -135,15 +136,15 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
 
   // Resume saved position on initial mount
   useEffect(() => {
-    if (videoRef.current && savedPosition > 0 && !isDriveVideo) {
+    if (videoRef.current && savedPosition > 0 && !isIframeEmbed) {
       videoRef.current.currentTime = savedPosition;
     }
-  }, [savedPosition, isDriveVideo]);
+  }, [savedPosition, isIframeEmbed]);
 
   // Periodic position autosave
   useEffect(() => {
     const interval = setInterval(() => {
-      if (videoRef.current && isPlaying && !isDriveVideo) {
+      if (videoRef.current && isPlaying && !isIframeEmbed) {
         onSavePosition(
           Math.floor(videoRef.current.currentTime),
           Array.from(finishedCheckpoints)
@@ -152,7 +153,7 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [isPlaying, finishedCheckpoints, onSavePosition, isDriveVideo]);
+  }, [isPlaying, finishedCheckpoints, onSavePosition, isIframeEmbed]);
 
   // Fullscreen change listener
   useEffect(() => {
@@ -258,32 +259,37 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  // Drive link helpers
-  const driveFileId = lesson.videoUrl.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1];
-  const driveViewUrl = driveFileId ? `https://drive.google.com/file/d/${driveFileId}/view` : lesson.videoUrl;
-  const driveDownloadUrl = driveFileId ? `https://drive.google.com/uc?export=download&id=${driveFileId}` : lesson.videoUrl;
-
   return (
     <div ref={containerRef} className="flex-1 flex flex-col lg:flex-row bg-slate-950 text-slate-100 overflow-hidden font-sans rounded-2xl border border-slate-800 shadow-xl">
       {/* Video Screen & Controls Pane */}
       <div className="flex-1 flex flex-col bg-black relative justify-center">
         {/* Video / Embed Display Area */}
         <div className="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden">
-          {isDriveVideo ? (
-            <iframe
-              src={effectiveVideoUrl}
-              className="w-full h-full border-0"
-              allow="autoplay; fullscreen"
-              title={lesson.title}
-            />
-          ) : isMegaReferenceOnly ? (
+          {isIframeEmbed ? (
+            <div className="relative w-full h-full">
+              <iframe
+                src={effectiveVideoUrl}
+                className="w-full h-full border-0"
+                allow="autoplay; fullscreen"
+                allowFullScreen
+                title={lesson.title}
+              />
+              {isDriveVideo && (
+                <div
+                  title="Stream isolated inside Elohim Academy classroom"
+                  className="absolute top-0 right-0 w-16 h-14 z-10 bg-transparent"
+                />
+              )}
+            </div>
+          ) : isProtectedPendingStream ? (
             <div className="w-full h-full bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/70 p-6 sm:p-10 flex flex-col items-center justify-center text-center space-y-4 overflow-y-auto">
-              <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-                <Video className="w-7 h-7" />
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <ShieldCheck className="w-7 h-7" />
               </div>
               <div className="space-y-1.5 max-w-xl">
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                  MEGA Cloud Source Reference
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                  <Lock className="w-3 h-3" />
+                  Course-Isolated Lecture Studio
                 </span>
                 <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
                   {lesson.title}
@@ -292,21 +298,11 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
                   {lesson.description}
                 </p>
                 <p className="text-[11px] text-slate-400 leading-relaxed pt-1">
-                  MEGA encrypted links cannot play directly inside standard HTML5 video tags until uploaded to Cloud Storage or loaded locally. Open the lecture in MEGA or select your downloaded <code>.mp4</code> below to stream with interactive checkpoints.
+                  Direct cloud master repository browsing is disabled so students can only access this course&apos;s authorized lessons. Bind a course Google Drive stream in Admin or load your local <code>.mp4</code> below to watch inside this interactive player.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-                <a
-                  href={lesson.videoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Open Lecture in MEGA</span>
-                </a>
-
                 <label className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition">
                   <Upload className="w-3.5 h-3.5" />
                   <span>Load Local MP4 to Stream</span>
@@ -332,6 +328,14 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
                     <span>Launch Interactive Checkpoints ({finishedCheckpoints.size}/{lesson.checkpoints.length})</span>
                   </button>
                 )}
+
+                <button
+                  onClick={() => onCompleteVideo(checkpointPoints)}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Complete Lecture Studio</span>
+                </button>
               </div>
             </div>
           ) : (
@@ -438,7 +442,7 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
 
         {/* Video Player Control Bar */}
         <div className="bg-slate-900/95 border-t border-slate-800 px-4 py-2.5 flex flex-col gap-2 select-none z-10">
-          {!isDriveVideo && !isMegaReferenceOnly ? (
+          {!isIframeEmbed && !isProtectedPendingStream ? (
             <>
               {/* Progress Timeline with Checkpoint Dots */}
               <div className="relative flex items-center group">
@@ -528,13 +532,13 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
                 </div>
               </div>
             </>
-          ) : isMegaReferenceOnly ? (
-            /* MEGA Reference Actions Toolbar */
+          ) : isProtectedPendingStream ? (
+            /* Course-Isolated Lecture Studio Toolbar */
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 font-semibold border border-rose-400/30 text-[11px]">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  MEGA Cloud Indexed Lecture
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-400/30 text-[11px]">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Protected Interactive Studio (Course Isolated)
                 </span>
                 <span className="text-slate-400 font-mono text-[11px]">
                   Est. Duration: {formatSeconds(lesson.durationSeconds)}
@@ -552,12 +556,12 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
               </div>
             </div>
           ) : (
-            /* Google Drive Direct Actions Toolbar */
+            /* Embedded Google Drive / Single-File Stream Actions Toolbar */
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-300 font-semibold border border-blue-400/30 text-[11px]">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Google Drive Cloud Stream
+                  {isDriveVideo ? 'Google Drive Embedded Classroom Stream' : 'Isolated Lecture Stream'}
                 </span>
                 <span className="text-slate-400 font-mono text-[11px]">
                   Duration: {formatSeconds(lesson.durationSeconds)}
@@ -565,24 +569,27 @@ export const InteractiveVideoPlayer: React.FC<InteractiveVideoPlayerProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
-                <a
-                  href={driveViewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5"
+                {lesson.checkpoints.length > 0 && (
+                  <button
+                    onClick={() => {
+                      const nextCp = lesson.checkpoints.find(c => !finishedCheckpoints.has(c.id)) || lesson.checkpoints[0];
+                      setActiveCheckpoint(nextCp);
+                      setSelectedOption(null);
+                      setCheckpointSubmitted(false);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                    Quiz Checkpoint ({finishedCheckpoints.size}/{lesson.checkpoints.length})
+                  </button>
+                )}
+                <button
+                  onClick={() => onCompleteVideo(checkpointPoints)}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition inline-flex items-center gap-1.5 shadow-xs"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Open in Google Drive
-                </a>
-                <a
-                  href={driveDownloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition inline-flex items-center gap-1.5 shadow-xs"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Download Lecture (.mp4)
-                </a>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Mark Lecture Completed
+                </button>
               </div>
             </div>
           )}

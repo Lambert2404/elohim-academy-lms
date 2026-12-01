@@ -613,6 +613,14 @@ export const courseService = {
     if (hasVideos) {
       features.push('videos');
     }
+    if (
+      course.id.startsWith('mega-') ||
+      course.category === 'cybersecurity' ||
+      course.category === 'networking' ||
+      course.category === 'programming'
+    ) {
+      features.push('thm_labs');
+    }
     features.push('resources', 'exam');
     return features;
   },

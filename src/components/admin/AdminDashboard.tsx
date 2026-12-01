@@ -125,12 +125,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [adminCollectionFilter, setAdminCollectionFilter] = useState('all');
   const [adminCourseLimit, setAdminCourseLimit] = useState(24);
 
-  // MEGA Lesson Media Uploader State
-  const [selectedMegaCourseId, setSelectedMegaCourseId] = useState('mega-ET8glLzR');
+  // MEGA Lesson Media Uploader & Google Drive Stream Binder State
+  const [selectedMegaCourseId, setSelectedMegaCourseId] = useState('mega-xbsW1RxT');
   const [selectedMegaLessonId, setSelectedMegaLessonId] = useState('');
   const [megaUploadMsg, setMegaUploadMsg] = useState<string | null>(null);
   const [isUploadingMegaMedia, setIsUploadingMegaMedia] = useState(false);
   const [megaLoadedTick, setMegaLoadedTick] = useState(0);
+  const [driveManifestInput, setDriveManifestInput] = useState('');
 
   // Google Drive Importer State
   const [driveFolderInput, setDriveFolderInput] = useState('https://drive.google.com/drive/folders/10pMbnZwOCaDoqImdtXMWCn59Fu7BMDOF');
@@ -474,6 +475,83 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setMegaUploadMsg(`Upload failed: ${res.error || 'Storage error'}`);
     }
     setIsUploadingMegaMedia(false);
+  };
+
+  const handleBindCourseDriveManifest = async () => {
+    const raw = driveManifestInput.trim();
+    if (!raw) return;
+
+    await megaCatalogService.ensureCatalogLoaded();
+    const mods = megaCatalogService.getCourseModulesSync(selectedMegaCourseId);
+    const flatLessons = mods.flatMap(m => m.lessons);
+    if (flatLessons.length === 0) {
+      setMegaUploadMsg('Selected course has 0 lessons loaded. Please load the course catalog first.');
+      return;
+    }
+
+    const bindings: Record<string, { driveFileId?: string; videoUrl?: string; fileName?: string; boundAt: string }> = {};
+    const now = new Date().toISOString();
+    let matchedCount = 0;
+
+    // 1. Try JSON manifest ([{ name, id }]) from rclone lsjson or Apps Script
+    if (raw.startsWith('[') || raw.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(raw);
+        const list: { name?: string; Name?: string; id?: string; ID?: string; url?: string }[] = Array.isArray(parsed)
+          ? parsed
+          : (parsed.files || parsed.items || []);
+
+        const norm = (s: string) => s.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]+/g, '');
+        for (const item of list) {
+          const itemName = item.name || item.Name || '';
+          const itemId = item.id || item.ID || item.url?.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1] || '';
+          if (!itemId && !item.url) continue;
+          const cleanItem = norm(itemName);
+          const hit =
+            flatLessons.find(l => norm(l.title) === cleanItem || norm(l.id) === cleanItem) ||
+            flatLessons.find(l => cleanItem && (norm(l.title).includes(cleanItem) || cleanItem.includes(norm(l.title))));
+          if (hit) {
+            bindings[hit.id] = {
+              driveFileId: itemId || undefined,
+              videoUrl: item.url || (itemId ? `https://drive.google.com/file/d/${itemId}/preview` : undefined),
+              fileName: itemName || hit.title,
+              boundAt: now
+            };
+            matchedCount++;
+          }
+        }
+      } catch (err) {
+        setMegaUploadMsg(`Invalid JSON manifest: ${err instanceof Error ? err.message : 'parse error'}`);
+        return;
+      }
+    } else {
+      // 2. Sequential newline-separated Google Drive / single-file embed URLs mapped 1-to-1 to lessons
+      const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const videoLessons = flatLessons.filter(l => l.contentType === 'video' || l.order >= 1);
+      lines.forEach((line, idx) => {
+        const target = videoLessons[idx];
+        if (!target) return;
+        if (line.includes('mega.nz/folder/')) return; // Security guard: block root folder links
+        const driveId = line.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1] || line.match(/[?&]id=([a-zA-Z0-9_-]+)/)?.[1];
+        bindings[target.id] = {
+          driveFileId: driveId || undefined,
+          videoUrl: driveId ? `https://drive.google.com/file/d/${driveId}/preview` : line,
+          fileName: target.title,
+          boundAt: now
+        };
+        matchedCount++;
+      });
+    }
+
+    if (matchedCount === 0) {
+      setMegaUploadMsg('No lessons matched the provided manifest/URLs. Ensure JSON entries have "name" + "id" or paste one Drive /preview URL per line.');
+      return;
+    }
+
+    megaCatalogService.attachCourseDriveStreams(selectedMegaCourseId, bindings);
+    setMegaLoadedTick(t => t + 1);
+    setMegaUploadMsg(`Successfully bound ${matchedCount} isolated embedded stream(s) to course ${selectedMegaCourseId}. Students now stream directly in-app without accessing MEGA!`);
+    setDriveManifestInput('');
   };
 
   if (!isAuthorized) {
@@ -1877,6 +1955,51 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </span>
                     </div>
                   )}
+
+                  {/* Batch Google Drive Course Stream Binder (Zero-Leak Embedded Playback) */}
+                  <div className="pt-3 border-t border-slate-800 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-bold text-emerald-300">
+                          Batch Google Drive Stream Binder (Zero Cross-Course Exposure)
+                        </h4>
+                        <p className="text-[11px] text-slate-400">
+                          After running <code>scripts/mega-to-gdrive-zsecurity.ps1</code> or Colab transfer, paste the course&apos;s JSON manifest (<code>name</code> + <code>id</code>) or Drive video links (one per line) to bind all lessons to embedded <code>/preview</code> playback.
+                        </p>
+                      </div>
+                      <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300">
+                        {megaCatalogService.getCourseStreamStats(selectedMegaCourseId).streamReadyCount} / {flatMegaLessons.length} Bound
+                      </span>
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={driveManifestInput}
+                      onChange={(e) => setDriveManifestInput(e.target.value)}
+                      placeholder='Paste JSON [{"name": "001 Intro.mp4", "id": "1AbC..."}] OR newline-separated https://drive.google.com/file/d/.../view links'
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleBindCourseDriveManifest}
+                        disabled={!driveManifestInput.trim()}
+                        className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold transition"
+                      >
+                        Bind Google Drive Streams to Course
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          megaCatalogService.clearCourseDriveStreams(selectedMegaCourseId);
+                          setMegaLoadedTick(t => t + 1);
+                          setMegaUploadMsg(`Cleared custom Drive bindings for ${selectedMegaCourseId}.`);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+                      >
+                        Reset Course Stream Bindings
+                      </button>
+                    </div>
+                  </div>
 
                   {megaUploadMsg && (
                     <div className="p-3 rounded-lg bg-slate-900 border border-cyan-500/40 text-xs font-mono text-cyan-300 whitespace-pre-wrap">

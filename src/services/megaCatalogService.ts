@@ -1,10 +1,10 @@
 import type { Course, CourseLesson, CourseModule, LessonResourceItem } from '../types/course';
 import type { VideoCheckpoint, VideoLesson } from '../types/video';
-import { MEGA_COURSES_INDEX, MEGA_ROOT_URL, type MegaCourseIndexEntry } from '../data/megaCoursesIndex';
+import { MEGA_COURSES_INDEX, type MegaCourseIndexEntry } from '../data/megaCoursesIndex';
 
 interface CompactDocRef {
   n: string; // filename
-  h: string; // mega handle
+  h: string; // isolated file handle
   s: number; // size bytes
 }
 
@@ -12,21 +12,37 @@ interface CompactMegaLesson {
   id: string;
   t: string; // clean title
   f: string; // original filename
-  h: string; // mega file handle
+  h: string; // isolated file handle
   s: number; // size bytes
   d: number; // duration minutes
   k: 'v' | 'd'; // video or document
   r?: CompactDocRef[];
+  note?: string;
 }
 
 interface CompactMegaModule {
   id: number;
   t: string; // module title
-  h?: string; // mega folder handle
+  h?: string; // isolated module handle
   l: CompactMegaLesson[];
 }
 
+export interface CourseDriveBinding {
+  driveFileId?: string;
+  videoUrl?: string; // Google Drive /preview, Supabase/Bunny/S3 MP4, or single-file mega.nz/embed/...
+  fileName?: string;
+  boundAt: string;
+}
+
+export interface CourseDriveFolderMeta {
+  driveFolderUrl?: string;
+  driveFolderId?: string;
+  updatedAt: string;
+}
+
 const STORAGE_UPLOADED_MEDIA_KEY = 'elohim_mega_uploaded_media_v1';
+const STORAGE_DRIVE_BINDINGS_KEY = 'elohim_course_drive_streams_v1';
+const STORAGE_DRIVE_FOLDER_META_KEY = 'elohim_course_drive_folders_v1';
 
 let modulesCatalogCache: Record<string, CompactMegaModule[]> | null = null;
 let catalogFetchPromise: Promise<Record<string, CompactMegaModule[]>> | null = null;
@@ -46,6 +62,45 @@ function getUploadedMediaMap(): Record<string, { url: string; fileName: string; 
   } catch {
     return {};
   }
+}
+
+function getDriveBindingsMap(): Record<string, Record<string, CourseDriveBinding>> {
+  try {
+    const raw = localStorage.getItem(STORAGE_DRIVE_BINDINGS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function getDriveFolderMetaMap(): Record<string, CourseDriveFolderMeta> {
+  try {
+    const raw = localStorage.getItem(STORAGE_DRIVE_FOLDER_META_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function toEmbeddedStreamUrl(rawUrl?: string, driveFileId?: string): string {
+  if (driveFileId) {
+    return `https://drive.google.com/file/d/${driveFileId}/preview`;
+  }
+  const u = (rawUrl || '').trim();
+  if (!u) return '';
+  if (u.includes('drive.google.com')) {
+    const match = u.match(/\/d\/([a-zA-Z0-9_-]+)/) || u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (match?.[1]) return `https://drive.google.com/file/d/${match[1]}/preview`;
+  }
+  // Convert single-file MEGA share link (/file/ID#KEY) into embeddable isolated player (never folder URLs!)
+  if (u.includes('mega.nz/file/')) {
+    return u.replace('mega.nz/file/', 'mega.nz/embed/');
+  }
+  // Never leak root/folder mega.nz links in student streams
+  if (u.includes('mega.nz/folder/')) {
+    return '';
+  }
+  return u;
 }
 
 /**
@@ -210,8 +265,51 @@ export const megaCatalogService = {
     return getUploadedMediaMap();
   },
 
+  attachCourseDriveStreams(
+    courseId: string,
+    bindings: Record<string, CourseDriveBinding>,
+    folderMeta?: { driveFolderUrl?: string; driveFolderId?: string }
+  ) {
+    try {
+      const current = getDriveBindingsMap();
+      current[courseId] = {
+        ...(current[courseId] || {}),
+        ...bindings
+      };
+      localStorage.setItem(STORAGE_DRIVE_BINDINGS_KEY, JSON.stringify(current));
+      if (folderMeta) {
+        const metaMap = getDriveFolderMetaMap();
+        metaMap[courseId] = {
+          ...folderMeta,
+          updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_DRIVE_FOLDER_META_KEY, JSON.stringify(metaMap));
+      }
+    } catch (e) {
+      console.error('Failed to save Drive course bindings', e);
+    }
+  },
+
+  getCourseDriveBindings(courseId: string): Record<string, CourseDriveBinding> {
+    return getDriveBindingsMap()[courseId] || {};
+  },
+
+  getCourseDriveFolderMeta(courseId: string): CourseDriveFolderMeta | null {
+    return getDriveFolderMetaMap()[courseId] || null;
+  },
+
+  clearCourseDriveStreams(courseId: string) {
+    try {
+      const current = getDriveBindingsMap();
+      delete current[courseId];
+      localStorage.setItem(STORAGE_DRIVE_BINDINGS_KEY, JSON.stringify(current));
+    } catch (e) {
+      console.error('Failed to clear Drive course bindings', e);
+    }
+  },
+
   /**
-   * Builds initial Course objects from MEGA_COURSES_INDEX (lightweight, zero localStorage bloat).
+   * Builds initial Course objects from MEGA_COURSES_INDEX (lightweight, zero localStorage bloat, zero root MEGA exposure).
    */
   getIndexedMegaCourses(): Course[] {
     return MEGA_COURSES_INDEX.map((entry: MegaCourseIndexEntry) => ({
@@ -219,14 +317,14 @@ export const megaCatalogService = {
       slug: entry.slug,
       title: entry.title,
       subtitle: entry.subtitle,
-      description: `Independent structured curriculum extracted directly from MEGA folder "${entry.title}" (${entry.providerCollection}). Contains ${entry.moduleCount} module directories, ${entry.videoCount} video lectures, and ${entry.docCount} study documents totaling ${entry.totalSizeFormatted}.`,
+      description: `Independent structured curriculum organized strictly from "${entry.title}" (${entry.providerCollection}). Contains ${entry.moduleCount} module directories, ${entry.videoCount} video lectures, and ${entry.docCount} study documents totaling ${entry.totalSizeFormatted}. All resources are strictly isolated to this course.`,
       category: entry.category,
       thumbnailUrl: entry.thumbnailUrl,
       coverImageUrl: entry.thumbnailUrl.replace('w=800', 'w=1600'),
       instructor: {
         id: 'inst-mega-archive',
         name: entry.providerCollection === 'Elohim Academy MEGA Collection' ? 'Elohim Academy Security Faculty' : entry.providerCollection,
-        title: 'Curated MEGA Repository Curriculum',
+        title: 'Elohim Academy Cybersecurity Curriculum',
         email: 'admin@elohim.academy'
       },
       difficulty: entry.difficulty,
@@ -235,7 +333,7 @@ export const megaCatalogService = {
       prerequisites: ['Foundational computer literacy & authorized lab environment'],
       learningOutcomes: [
         `Master all ${entry.moduleCount} curriculum sections structured under "${entry.title}".`,
-        `Complete ${entry.videoCount} lecture walkthroughs and interactive checkpoints.`,
+        `Complete ${entry.videoCount} lecture walkthroughs, interactive checkpoints, and isolated security labs.`,
         'Apply verified defensive and ethical testing techniques strictly within authorized environments.'
       ],
       targetAudience: ['Cybersecurity Students', 'Ethical Hacking Trainees', 'IT Security Professionals'],
@@ -250,7 +348,7 @@ export const megaCatalogService = {
       modules: [], // Hydrated dynamically from public/data/mega-courses-modules.json on course open
       enrollmentCount: 0,
       rating: 4.9,
-      megaFolderUrl: entry.megaFolderUrl,
+      megaFolderUrl: '', // Redacted: never expose root MEGA links to students
       megaHandle: entry.megaHandle,
       megaPath: entry.megaPath,
       providerCollection: entry.providerCollection,
@@ -264,6 +362,7 @@ export const megaCatalogService = {
 
   /**
    * Synchronously resolves modules for a MEGA course if catalog JSON is loaded.
+   * Zero root MEGA key exposure: resolves only Google Drive /preview streams, Admin cloud MP4s, or single-file embeds.
    */
   getCourseModulesSync(courseId: string, courseTitle?: string): CourseModule[] {
     if (!modulesCatalogCache || !modulesCatalogCache[courseId]) {
@@ -271,33 +370,42 @@ export const megaCatalogService = {
     }
 
     const uploadedMap = getUploadedMediaMap();
+    const courseBindings = getDriveBindingsMap()[courseId] || {};
     const resolvedTitle = courseTitle || MEGA_COURSES_INDEX.find(c => c.id === courseId)?.title || 'Cybersecurity Course';
 
     return modulesCatalogCache[courseId].map((cm, mIdx) => {
       const modId = cm.id || (mIdx + 1);
       const lessons: CourseLesson[] = cm.l.map((cl, lIdx) => {
-        const megaFileUrl = `${MEGA_ROOT_URL}/file/${cl.h}`;
         const uploaded = uploadedMap[cl.id];
-        const streamUrl = uploaded ? uploaded.url : megaFileUrl;
+        const driveBound = courseBindings[cl.id];
+        const boundStreamUrl = driveBound ? toEmbeddedStreamUrl(driveBound.videoUrl, driveBound.driveFileId) : '';
+        const uploadedStreamUrl = uploaded ? toEmbeddedStreamUrl(uploaded.url) : '';
+        const streamUrl = boundStreamUrl || uploadedStreamUrl || '';
+        const resolvedDriveId = driveBound?.driveFileId || streamUrl.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1];
         const durationSeconds = (cl.d || 10) * 60;
 
-        const resources: LessonResourceItem[] = (cl.r || []).map((doc, dIdx) => ({
-          id: `${cl.id}-res-${dIdx}`,
-          title: doc.n,
-          url: `${MEGA_ROOT_URL}/file/${doc.h}`,
-          type: doc.n.toLowerCase().endsWith('.pdf') ? 'pdf' : 'doc',
-          fileSize: formatBytes(doc.s),
-          isDownloadable: true
-        }));
+        const resources: LessonResourceItem[] = (cl.r || []).map((doc, dIdx) => {
+          const docUpload = uploadedMap[`${cl.id}-res-${dIdx}`];
+          const safeDocUrl = docUpload ? toEmbeddedStreamUrl(docUpload.url) : '';
+          return {
+            id: `${cl.id}-res-${dIdx}`,
+            title: doc.n,
+            url: safeDocUrl || `#protected-doc-${doc.h || dIdx}`,
+            type: doc.n.toLowerCase().endsWith('.pdf') ? 'pdf' : 'doc',
+            fileSize: formatBytes(doc.s),
+            isDownloadable: Boolean(safeDocUrl)
+          };
+        });
 
         if (cl.k === 'd') {
+          const safeDocUrl = streamUrl || '';
           resources.unshift({
             id: `${cl.id}-primary-doc`,
             title: cl.f,
-            url: megaFileUrl,
+            url: safeDocUrl || `#protected-study-${cl.id}`,
             type: cl.f.toLowerCase().endsWith('.pdf') ? 'pdf' : cl.f.toLowerCase().endsWith('.zip') ? 'archive' : 'doc',
             fileSize: formatBytes(cl.s),
-            isDownloadable: true
+            isDownloadable: Boolean(safeDocUrl)
           });
         }
 
@@ -308,18 +416,20 @@ export const megaCatalogService = {
           moduleId: modId,
           courseId,
           title: cl.t,
-          contentType: cl.k === 'v' ? 'video' : 'reading',
+          contentType: (cl.k === 'v' || Boolean(streamUrl)) ? 'video' : 'reading',
           durationMinutes: cl.d || 10,
           content: [
             `### Lesson Overview: ${cl.t}`,
             `Welcome to **${cl.t}** inside **${cm.t}** of *${resolvedTitle}*.`,
             `### Maelezo Mafupi (Swahili Summary)`,
-            `Somo hili linaelezea kwa vitendo mbinu za **${cl.t}** chini ya moduli ya *${cm.t}*. Soma maelezo, fungua faili za marejeleo, na ujibu maswali ya ukaguzi (checkpoints) ili kukamilisha hatua hii.`,
-            `### Source Media & Verification Details`,
-            `- **Original File:** \`${cl.f}\` (${formatBytes(cl.s)})\n- **Course Directory:** \`${resolvedTitle} / ${cm.t}\`\n- **Media Stream Status:** ${uploaded ? `Uploaded & Active in Cloud Storage (\`${uploaded.fileName}\`)` : 'Indexed from Official MEGA Repository (Ready for MEGA launch, local MP4 playback, or Admin Cloud Upload)'}\n- **Direct MEGA Reference:** [${cl.f}](${megaFileUrl})`
+            `Somo hili linaelezea kwa vitendo mbinu za **${cl.t}** chini ya moduli ya *${cm.t}*. Soma maelezo, fungua video ndani ya platform, na ujibu maswali ya ukaguzi (checkpoints) ili kukamilisha hatua hii.`,
+            `### Isolated Course Media & Security Status`,
+            `- **Original File:** \`${cl.f}\`${cl.s ? ` (${formatBytes(cl.s)})` : ''}\n- **Course Directory:** \`${resolvedTitle} / ${cm.t}\`\n- **Stream Status:** ${resolvedDriveId ? `Google Drive Embedded Stream Ready (\`${driveBound?.fileName || cl.f}\`)` : streamUrl ? `Cloud Stream Active (\`${uploaded?.fileName || driveBound?.fileName || cl.f}\`)` : cl.note ? cl.note : 'Protected Course Studio — Ready for Admin Google Drive / Cloud Stream Binding or Local MP4 Playback'}\n- **Course Security Isolation:** External root repository browsing is disabled so only this course's authorized content is accessible.`
           ].join('\n\n'),
-          videoUrl: cl.k === 'v' ? streamUrl : undefined,
-          driveDownloadUrl: megaFileUrl,
+          videoUrl: streamUrl || undefined,
+          driveFileId: resolvedDriveId,
+          drivePreviewUrl: resolvedDriveId ? `https://drive.google.com/file/d/${resolvedDriveId}/preview` : undefined,
+          driveDownloadUrl: undefined, // Redacted: keep course resources isolated inside platform player
           megaHandle: cl.h,
           fileSizeBytes: cl.s,
           resources,
@@ -332,7 +442,7 @@ export const megaCatalogService = {
         id: modId,
         courseId,
         title: cm.t,
-        description: `Module ${modId} extracted strictly from folder "${cm.t}" inside ${resolvedTitle}.`,
+        description: `Module ${modId} structured strictly from "${cm.t}" inside ${resolvedTitle}.`,
         order: modId,
         lessons
       };
@@ -357,18 +467,20 @@ export const megaCatalogService = {
       m.lessons.forEach((l) => {
         if (l.contentType === 'video' || l.videoUrl) {
           const uploaded = uploadedMap[l.id];
+          const resolvedUrl = uploaded ? toEmbeddedStreamUrl(uploaded.url) : (l.drivePreviewUrl || l.videoUrl || '');
+          const isDriveStream = resolvedUrl.includes('drive.google.com');
           const durSec = (l.durationMinutes || 10) * 60;
           videos.push({
             id: l.id,
             moduleId: modNum,
             lessonId: l.id,
             title: l.title,
-            description: `${m.title} — Source: ${l.driveDownloadUrl ? 'MEGA Cloud Node' : 'Course Media'} (${formatBytes(l.fileSizeBytes || 0)})`,
+            description: `${m.title} — ${isDriveStream ? 'Google Drive Embedded Stream' : resolvedUrl ? 'Elohim Cloud Stream' : 'Protected Course Studio'}${l.fileSizeBytes ? ` (${formatBytes(l.fileSizeBytes)})` : ''}`,
             durationSeconds: durSec,
-            videoUrl: uploaded ? uploaded.url : (l.videoUrl || ''),
+            videoUrl: resolvedUrl,
             thumbnailUrl: course?.thumbnailUrl || 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=80',
             sourceAttribution: `${course?.title || 'Elohim Academy'} • ${m.title}`,
-            sourceUrl: l.driveDownloadUrl,
+            sourceUrl: undefined,
             language: course?.language || 'English',
             learningObjectives: [
               `Understand core principles covered in ${l.title}.`,
@@ -387,6 +499,33 @@ export const megaCatalogService = {
     });
 
     return videos;
+  },
+
+  getCourseStreamStats(courseId: string): { totalLessons: number; streamReadyCount: number; driveCount: number; cloudCount: number } {
+    const mods = modulesCatalogCache?.[courseId] || [];
+    const uploadedMap = getUploadedMediaMap();
+    const bindings = getDriveBindingsMap()[courseId] || {};
+    let totalLessons = 0;
+    let driveCount = 0;
+    let cloudCount = 0;
+    for (const m of mods) {
+      for (const l of m.l) {
+        totalLessons++;
+        const bound = bindings[l.id];
+        const up = uploadedMap[l.id];
+        if (bound?.driveFileId || bound?.videoUrl?.includes('drive.google.com') || up?.url?.includes('drive.google.com')) {
+          driveCount++;
+        } else if (bound?.videoUrl || up?.url) {
+          cloudCount++;
+        }
+      }
+    }
+    return {
+      totalLessons,
+      streamReadyCount: driveCount + cloudCount,
+      driveCount,
+      cloudCount
+    };
   },
 
   getAllCollections(): string[] {

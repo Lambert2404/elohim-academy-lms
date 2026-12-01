@@ -1,4 +1,5 @@
 import type { ThmRoom, CapturedPacket } from '../types/thm';
+import type { Course } from '../types/course';
 
 export const allThmRooms: ThmRoom[] = [
   {
@@ -408,69 +409,220 @@ export const sampleCapturedPackets: CapturedPacket[] = [
   }
 ];
 
-export function getThmRoomForLab(labId: number): ThmRoom {
-  const found = allThmRooms.find(r => r.id === labId);
-  if (found) return found;
+export function getThmRoomForLab(labId: number, course?: Course): ThmRoom {
+  if (!course || course.id === 'course-net-01' || course.id === 'course-cyber-net-02') {
+    const found = allThmRooms.find(r => r.id === labId);
+    if (found) return found;
+  }
 
-  // Generate dynamic THM room for any lab number
-  const targetIp = `10.10.${100 + labId}.${20 + (labId * 3) % 80}`;
+  const courseKey = (course?.id || `lab-${labId}`).replace(/[^a-zA-Z0-9_-]/g, '');
+  const titleLower = (course?.title || '').toLowerCase();
+  const shortTitle = course?.title || `Practical Security Lab ${labId}`;
+
+  let hash = 0;
+  for (let i = 0; i < courseKey.length; i++) hash = ((hash << 5) - hash + courseKey.charCodeAt(i)) | 0;
+  const octet3 = 20 + (Math.abs(hash) % 210);
+  const octet4 = 10 + ((Math.abs(hash >> 3) + labId * 7) % 220);
+  const targetIp = `10.10.${octet3}.${octet4}`;
+  const flagToken = courseKey.slice(-6).toUpperCase();
+
+  let domainProfile: {
+    category: ThmRoom['category'];
+    hostname: string;
+    bannerTitle: string;
+    reconCmd: string;
+    secondaryLabel: string;
+    secondaryHint: string;
+    task2Title: string;
+    task2Cmd: string;
+  } = {
+    category: 'CTF & Exploitation',
+    hostname: `kali-range-${flagToken.toLowerCase()}.elohim.lab`,
+    bannerTitle: `${shortTitle} — Cyber Range Target`,
+    reconCmd: `nmap -sV -sC ${targetIp}`,
+    secondaryLabel: 'SSH Port 22 & HTTP Service Assessment',
+    secondaryHint: 'Check HTTP source comments or inspect /robots.txt in the Target Browser.',
+    task2Title: 'Task 2: Controlled Enumeration & Flag Validation',
+    task2Cmd: `curl -s http://${targetIp}/robots.txt`
+  };
+
+  if (titleLower.includes('owasp') || titleLower.includes('website') || titleLower.includes('bug bounty') || titleLower.includes('sql') || titleLower.includes('xss')) {
+    domainProfile = {
+      category: 'Web Security',
+      hostname: `webapp-owasp-${flagToken.toLowerCase()}.elohim.lab`,
+      bannerTitle: `${shortTitle} — OWASP Vulnerable Target Portal`,
+      reconCmd: `nmap -p 80,443,8080 -sV ${targetIp}`,
+      secondaryLabel: 'OWASP Top 10 Input Validation & Endpoint Discovery',
+      secondaryHint: 'Inspect /robots.txt and HTML comments for hidden admin endpoints.',
+      task2Title: 'Task 2: OWASP Endpoint Audit & Parameter Discovery',
+      task2Cmd: `curl -s http://${targetIp}/`
+    };
+  } else if (titleLower.includes('wi-fi') || titleLower.includes('wifi') || titleLower.includes('wep') || titleLower.includes('wpa')) {
+    domainProfile = {
+      category: 'Networking',
+      hostname: `ap-audit-${flagToken.toLowerCase()}.elohim.lab`,
+      bannerTitle: `${shortTitle} — Wireless AP & Handshake Telemetry Node`,
+      reconCmd: `nmap -sV ${targetIp}`,
+      secondaryLabel: 'WEP/WPA2 PMKID & 4-Way Handshake Audit',
+      secondaryHint: 'Open the Wireshark tab or inspect the AP Management Portal for BSSID & key flags.',
+      task2Title: 'Task 2: WPA2-PSK Policy & Rogue AP Verification',
+      task2Cmd: `curl -s http://${targetIp}/robots.txt`
+    };
+  } else if (titleLower.includes('arp') || titleLower.includes('mitm') || titleLower.includes('network hacking')) {
+    domainProfile = {
+      category: 'Networking',
+      hostname: `lan-switch-${flagToken.toLowerCase()}.elohim.lab`,
+      bannerTitle: `${shortTitle} — Layer-2 ARP & Traffic Inspection Lab`,
+      reconCmd: `nmap -sV ${targetIp}`,
+      secondaryLabel: 'ARP Cache Integrity & Spoofing Detection',
+      secondaryHint: 'Inspect captured packets in Wireshark and check gateway logs at /robots.txt.',
+      task2Title: 'Task 2: Dynamic ARP Inspection (DAI) & Packet Evidence',
+      task2Cmd: `curl -s http://${targetIp}/robots.txt`
+    };
+  } else if (titleLower.includes('python')) {
+    domainProfile = {
+      category: 'CTF & Exploitation',
+      hostname: `pysec-node-${flagToken.toLowerCase()}.elohim.lab`,
+      bannerTitle: `${shortTitle} — Scapy & Socket Target Server`,
+      reconCmd: `nmap -sV ${targetIp}`,
+      secondaryLabel: 'Automated Port Scanner & HTTP Header Analyzer',
+      secondaryHint: 'Run curl or inspect the Target Browser source view to retrieve the lab verification token.',
+      task2Title: 'Task 2: Python Script Output & Service Fingerprint',
+      task2Cmd: `curl -s http://${targetIp}/`
+    };
+  } else if (titleLower.includes('android')) {
+    domainProfile = {
+      category: 'CTF & Exploitation',
+      hostname: `adb-emulator-${flagToken.toLowerCase()}.elohim.lab`,
+      bannerTitle: `${shortTitle} — Android API & ADB Bridge Target`,
+      reconCmd: `nmap -p 22,80,8080 -sV ${targetIp}`,
+      secondaryLabel: 'APK Manifest & Insecure API Endpoint Check',
+      secondaryHint: 'Enumerate the REST backend via Target Browser or curl.',
+      task2Title: 'Task 2: Mobile API Token & Debug Endpoint Discovery',
+      task2Cmd: `curl -s http://${targetIp}/robots.txt`
+    };
+  } else if (titleLower.includes('social engineering')) {
+    domainProfile = {
+      category: 'SOC & Defense',
+      hostname: `mailsec-${flagToken.toLowerCase()}.elohim.lab`,
+      bannerTitle: `${shortTitle} — Phishing Telemetry & Mail Header Range`,
+      reconCmd: `nmap -sV ${targetIp}`,
+      secondaryLabel: 'SPF / DKIM / DMARC & Payload Analysis',
+      secondaryHint: 'Inspect the captured security portal HTML comments and /robots.txt.',
+      task2Title: 'Task 2: Lure Telemetry & Defensive Control Audit',
+      task2Cmd: `curl -s http://${targetIp}/robots.txt`
+    };
+  } else if (titleLower.includes('dark web') || titleLower.includes('anonymity') || titleLower.includes('privacy')) {
+    domainProfile = {
+      category: 'SOC & Defense',
+      hostname: `onion-relay-${flagToken.toLowerCase()}.elohim.lab`,
+      bannerTitle: `${shortTitle} — Isolated OpSec & Relay Audit Node`,
+      reconCmd: `nmap -sV ${targetIp}`,
+      secondaryLabel: 'DNS Leak Prevention & Metadata Isolation',
+      secondaryHint: 'Inspect relay status & hidden service configuration paths.',
+      task2Title: 'Task 2: Relay Metadata & OpSec Verification',
+      task2Cmd: `curl -s http://${targetIp}/robots.txt`
+    };
+  }
+
+  const secretFlag = `ELOHIM{${flagToken}_LAB${labId}_VERIFIED}`;
+  const reconFlag = `ELOHIM{RECON_${flagToken}_PORT80}`;
+
   return {
     id: labId,
-    roomCode: `thm-lab-${labId.toString().padStart(2, '0')}`,
-    title: `Room ${labId.toString().padStart(2, '0')}: Practical Cybersecurity & Networking Lab`,
-    description: `Interactive TryHackMe cyber range exercise. Deploy the target machine, run reconnaissance, inspect protocols, and capture security flags.`,
-    category: labId % 2 === 0 ? 'Web Security' : 'Networking',
-    difficulty: labId <= 4 ? 'Easy' : labId <= 8 ? 'Medium' : 'Hard',
-    estimatedMinutes: 25 + (labId * 5),
-    tags: ['Hands-on Lab', 'Network Defense', 'Packet Capture', 'TryHackMe Style'],
+    roomCode: `thm-${courseKey.toLowerCase()}`,
+    title: `${shortTitle} — Practical Lab #${labId}`,
+    description: `Dedicated interactive AttackBox & target environment exclusively isolated for "${shortTitle}". Complete service enumeration, protocol analysis, and flag verification.`,
+    category: domainProfile.category,
+    difficulty: course?.difficulty === 'advanced' ? 'Hard' : course?.difficulty === 'beginner' ? 'Easy' : 'Medium',
+    estimatedMinutes: 30,
+    tags: [domainProfile.category, 'Course-Isolated Range', 'AttackBox Kali', 'Wireshark'],
     target: {
       ip: targetIp,
-      hostname: `target-node-${labId}.elohim.lab`,
-      os: 'Ubuntu Linux 22.04 LTS',
+      hostname: domainProfile.hostname,
+      os: 'Ubuntu Linux 22.04 LTS (Hardened Lab Container)',
       status: 'active',
       services: [
-        { port: 22, protocol: 'tcp', service: 'ssh', version: 'OpenSSH 8.9p1', state: 'open' },
-        { port: 80, protocol: 'tcp', service: 'http', version: 'Apache/2.4.52', banner: 'Apache/2.4.52 Server', state: 'open' },
-        { port: 8080, protocol: 'tcp', service: 'http-proxy', version: 'Node.js Express API', state: 'open' }
+        { port: 22, protocol: 'tcp', service: 'ssh', version: 'OpenSSH 8.9p1 Ubuntu', banner: 'SSH-2.0-OpenSSH_8.9p1', state: 'open' },
+        { port: 80, protocol: 'tcp', service: 'http', version: 'nginx/1.22.1', banner: `Elohim Lab HTTP (${shortTitle})`, state: 'open' },
+        { port: 8080, protocol: 'tcp', service: 'http-proxy', version: 'Elohim Audit API', state: 'open' }
       ],
       webPages: {
         '/': {
-          title: `Elohim Security Challenge — Node ${labId}`,
-          body: `<div class="p-4 bg-slate-900 border border-slate-800 rounded-xl"><h3 class="text-lg font-bold text-cyan-400">Target Node ${labId} Operational</h3><p class="text-xs text-slate-300 mt-2">Active target IP: ${targetIp}. Inspect the network packets or review the task list to capture the flags.</p></div>`,
-          sourceCodeComment: `<!-- FLAG: ELOHIM{ch4ll3ng3_l4b_${labId}_succ3ss} -->`
+          title: domainProfile.bannerTitle,
+          body: `
+            <div class="space-y-4">
+              <div class="p-4 bg-cyan-950/40 border border-cyan-800/60 rounded-xl">
+                <h3 class="text-lg font-bold text-cyan-400">${domainProfile.bannerTitle}</h3>
+                <p class="text-xs text-slate-300 mt-1">Course Scope: <strong>${shortTitle}</strong> • Focus: ${domainProfile.secondaryLabel}</p>
+              </div>
+              <div class="p-3 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-emerald-400">
+                Verification Token Active: ${secretFlag}
+              </div>
+              <p class="text-xs text-slate-400">Check <a href="/robots.txt" class="text-cyan-400 underline">/robots.txt</a> for enumeration diagnostics.</p>
+            </div>
+          `,
+          sourceCodeComment: `<!-- COURSE FLAG: ${secretFlag} -->`
+        },
+        '/robots.txt': {
+          title: 'robots.txt',
+          body: `User-agent: *\nDisallow: /audit-evidence/\n# Recon Flag: ${reconFlag}\n# Main Flag: ${secretFlag}`
         }
-      }
+      },
+      robotsTxt: `User-agent: *\nDisallow: /audit-evidence/\n# Recon Flag: ${reconFlag}`,
+      ftpFiles: [
+        { name: 'course_lab_scope.txt', content: `Isolated Lab for ${shortTitle}. Target: ${targetIp}. Flag: ${secretFlag}`, permissions: '-rw-r--r--' }
+      ],
+      sshUsers: [
+        { user: 'labuser', pass: 'ElohimLab2026!', userFlag: reconFlag, rootFlag: secretFlag }
+      ]
     },
     tasks: [
       {
-        id: `thm-lab${labId}-task1`,
+        id: `${courseKey}-lab${labId}-task1`,
         taskNumber: 1,
-        title: 'Task 1: Target Reconnaissance & Service Enumeration',
-        content: `Deploy the target machine and identify open services using Nmap in the AttackBox terminal:\n\`\`\`bash\nnmap -sV ${targetIp}\n\`\`\``,
+        title: `Task 1: Target Discovery & ${domainProfile.secondaryLabel}`,
+        content: `Run service discovery from your AttackBox terminal against the course's dedicated lab target:\n\`\`\`bash\n${domainProfile.reconCmd}\n\`\`\``,
         questions: [
           {
-            id: `thm-lab${labId}-q1`,
-            question: `What is the IP address of target node ${labId}?`,
-            hint: 'Look at the top bar where the Target IP is displayed.',
+            id: `${courseKey}-lab${labId}-q1`,
+            question: `What is the assigned IP address of the isolated target host for "${shortTitle}"?`,
+            hint: 'Inspect the Target Host IP displayed at the top of this Cyber Range.',
             correctAnswer: targetIp,
-            placeholder: '10.10.***.***',
+            placeholder: '10.10.x.x',
             points: 25
           },
           {
-            id: `thm-lab${labId}-q2`,
-            question: 'What port is the HTTP web server listening on?',
-            hint: 'Standard HTTP web port.',
+            id: `${courseKey}-lab${labId}-q2`,
+            question: 'Which TCP port serves the main HTTP web target on this machine?',
+            hint: 'Standard unencrypted web port visible in nmap output.',
             correctAnswer: '80',
-            placeholder: 'Port number',
+            placeholder: 'e.g. 80',
             points: 25
+          }
+        ]
+      },
+      {
+        id: `${courseKey}-lab${labId}-task2`,
+        taskNumber: 2,
+        title: domainProfile.task2Title,
+        content: `Inspect the web target or run the curl diagnostic command inside AttackBox:\n\`\`\`bash\n${domainProfile.task2Cmd}\n\`\`\`\n${domainProfile.secondaryHint}`,
+        questions: [
+          {
+            id: `${courseKey}-lab${labId}-q3`,
+            question: 'What is the Reconnaissance Flag returned inside /robots.txt?',
+            hint: 'Open /robots.txt in the Target Browser tab or use curl.',
+            correctAnswer: reconFlag,
+            placeholder: 'ELOHIM{...}',
+            points: 40
           },
           {
-            id: `thm-lab${labId}-q3`,
-            question: `What is the flag discovered on Target Node ${labId}?`,
-            hint: 'Inspect the webpage source code or run curl in the AttackBox.',
-            correctAnswer: `ELOHIM{ch4ll3ng3_l4b_${labId}_succ3ss}`,
+            id: `${courseKey}-lab${labId}-q4`,
+            question: 'Submit the primary Course Verification Flag displayed on the target portal:',
+            hint: 'Visible on the root page (/) or HTML source comment in Target Browser.',
+            correctAnswer: secretFlag,
             placeholder: 'ELOHIM{...}',
-            points: 50
+            points: 60
           }
         ]
       }

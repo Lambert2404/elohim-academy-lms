@@ -23,6 +23,7 @@ import { CourseAccessGuard } from './components/common/CourseAccessGuard';
 
 import { allModules } from './data/modulesData';
 import { allLabs, getLabById } from './data/labsData';
+import { getThmRoomForLab } from './data/thmRoomsData';
 import { evaluateLab } from './simulator/validator';
 import type { NetworkTopology } from './types/simulator';
 import type { UserProgressState, FinalExamResult } from './types/user';
@@ -398,7 +399,11 @@ export function App() {
     if (currentView === 'resources') return `${activeCourse.title.split('–')[0].trim()} — Resource Library`;
     if (currentView === 'simulator') return 'Network Simulation Workspace';
     if (currentView === 'module') return activeModule ? activeModule.title : `Module ${selectedModuleId}`;
-    if (currentView === 'lab') return getLabById(selectedLabId)?.title || `Lab ${selectedLabId}`;
+    if (currentView === 'lab') {
+      return activeCourse.id === 'course-net-01'
+        ? (getLabById(selectedLabId)?.title || `Lab ${selectedLabId}`)
+        : getThmRoomForLab(selectedLabId, activeCourse).title;
+    }
     if (currentView === 'exam') return `${activeCourse.title.split('–')[0].trim()} — Final Assessment`;
     if (currentView === 'verify') return 'Official Credential Registry';
     if (currentView === 'admin') return 'Staff & Institutional Management';
@@ -621,6 +626,7 @@ export function App() {
               onOpenAuth={() => setShowAuthModal(true)}
             >
               <TryHackMeLabExperience
+                course={activeCourse}
                 lab={activeLab}
                 topology={topology}
                 onUpdateTopology={setTopology}

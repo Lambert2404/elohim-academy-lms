@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import type { PracticalLab } from '../../types/lab';
+import type { Course } from '../../types/course';
 import type { NetworkTopology } from '../../types/simulator';
 import { getThmRoomForLab } from '../../data/thmRoomsData';
 import { thmEngine } from '../../services/thmEngine';
@@ -15,6 +16,7 @@ import type { LabEvaluationResult } from '../../types/lab';
 import { Maximize2, SplitSquareVertical } from 'lucide-react';
 
 interface TryHackMeLabExperienceProps {
+  course?: Course;
   lab: PracticalLab;
   topology: NetworkTopology;
   onUpdateTopology: (topology: NetworkTopology) => void;
@@ -23,13 +25,14 @@ interface TryHackMeLabExperienceProps {
 }
 
 export const TryHackMeLabExperience: React.FC<TryHackMeLabExperienceProps> = ({
+  course,
   lab,
   topology,
   onUpdateTopology,
   evaluationResult,
   onRunLabValidation
 }) => {
-  const room = getThmRoomForLab(lab.id);
+  const room = useMemo(() => getThmRoomForLab(lab.id, course), [lab.id, course]);
 
   // Active View Tab
   const [activeView, setActiveView] = useState<'tasks' | 'terminal' | 'browser' | 'wireshark' | 'topology' | 'cheatsheet'>('tasks');
@@ -41,18 +44,17 @@ export const TryHackMeLabExperience: React.FC<TryHackMeLabExperienceProps> = ({
   const [machineStatus, setMachineStatus] = useState<'offline' | 'starting' | 'active' | 'terminating'>('active');
   const [timeRemainingSec, setTimeRemainingSec] = useState<number>(3600); // 1 hour initial
 
-  // Solved Questions & XP
+  // Solved Questions & XP scoped to the current room
   const [solvedMap, setSolvedMap] = useState<Record<string, boolean>>(() => thmEngine.getSolvedQuestions());
-  const [totalScore, setTotalScore] = useState<number>(() => {
-    const solved = thmEngine.getSolvedQuestions();
+  const totalScore = useMemo(() => {
     let score = 0;
     room.tasks.forEach(t => {
       t.questions.forEach(q => {
-        if (solved[q.id]) score += q.points;
+        if (solvedMap[q.id]) score += q.points;
       });
     });
     return score;
-  });
+  }, [room, solvedMap]);
 
   // Countdown timer effect
   useEffect(() => {
@@ -89,9 +91,8 @@ export const TryHackMeLabExperience: React.FC<TryHackMeLabExperienceProps> = ({
     setTimeRemainingSec(prev => prev + 3600);
   };
 
-  const handleSolveQuestion = (questionId: string, points: number) => {
+  const handleSolveQuestion = (questionId: string) => {
     setSolvedMap(prev => ({ ...prev, [questionId]: true }));
-    setTotalScore(prev => prev + points);
   };
 
   // Questions calculation

@@ -297,6 +297,37 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
         </div>
       </div>
 
+      {/* Featured Academy Tracks Quick Filter */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Featured Tracks:</span>
+        {[
+          { label: `All Courses (${allCourses.length})`, col: 'all', q: '' },
+          { label: 'ZSECURITY ALL COURSE (10)', col: 'ZSECURITY ALL COURSE', q: '' },
+          { label: 'OWASP & Web Hacking', col: 'all', q: 'OWASP' },
+          { label: 'Penetration Testing & OSCP', col: 'all', q: 'OSCP' },
+          { label: 'Elohim Academy Core', col: 'Elohim Academy Core', q: '' }
+        ].map((track) => {
+          const isActive = selectedCollection === track.col && searchQuery === track.q;
+          return (
+            <button
+              key={track.label}
+              onClick={() => {
+                setSelectedCollection(track.col);
+                setSearchQuery(track.q);
+                setVisibleCount(24);
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                isActive
+                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-sm'
+                  : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
+              }`}
+            >
+              {track.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Course Grid */}
       {allCourses.length === 0 ? (
         /* PART 10 Requirement: Professional empty-state when no genuine course published */
@@ -399,16 +430,26 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
                   </div>
                 </div>
 
-                {/* Body Content */}
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <div className="space-y-2">
-                    <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition line-clamp-2">
-                      {course.title}
-                    </h3>
-                    <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                      {course.subtitle || course.description}
-                    </p>
-                  </div>
+                  {/* Body Content */}
+                  <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="space-y-2">
+                      {course.providerCollection && (
+                        <div className="flex items-center justify-between gap-2 text-[10px]">
+                          <span className="font-bold uppercase tracking-wider text-indigo-400 truncate">
+                            {course.providerCollection}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-purple-950/70 text-purple-300 border border-purple-700/50 font-semibold shrink-0">
+                            Modules • Video • Cyber Labs
+                          </span>
+                        </div>
+                      )}
+                      <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition line-clamp-2">
+                        {course.title}
+                      </h3>
+                      <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                        {course.subtitle || course.description}
+                      </p>
+                    </div>
 
                   {/* Instructor & Outcomes */}
                   <div className="pt-2 border-t border-slate-900 space-y-3">
