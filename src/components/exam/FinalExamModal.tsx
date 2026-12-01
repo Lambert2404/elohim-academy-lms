@@ -1,18 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { finalExamQuestions } from '../../data/finalExamData';
+import { allVideoLessons } from '../../data/videoLessonsData';
 import type { FinalExamResult } from '../../types/user';
+import type { Question } from '../../types/curriculum';
+import type { Course } from '../../types/course';
 import { CertificateModal } from './CertificateModal';
 import { Award, Timer, CheckCircle, XCircle, Flag, ArrowRight, ArrowLeft, RefreshCw, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface FinalExamModalProps {
   studentName: string;
+  course?: Course;
   onComplete: (result: FinalExamResult) => void;
   onClose: () => void;
 }
 
 export const FinalExamModal: React.FC<FinalExamModalProps> = ({
   studentName,
+  course,
   onComplete,
   onClose
 }) => {
@@ -23,6 +28,77 @@ export const FinalExamModal: React.FC<FinalExamModalProps> = ({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [showCertificate, setShowCertificate] = useState(false);
   const [examResult, setExamResult] = useState<FinalExamResult | null>(null);
+
+  const questions: Question[] = useMemo(() => {
+    if (!course || course.id === 'course-net-01') {
+      return finalExamQuestions;
+    }
+
+    if (course.id === 'course-cyber-net-02') {
+      const cyberQuestions: Question[] = [];
+      allVideoLessons.forEach((vid) => {
+        vid.checkpoints.forEach((chk) => {
+          cyberQuestions.push({
+            id: `cyb-exam-${chk.id}`,
+            type: 'multiple-choice',
+            question: `[${vid.title}] ${chk.question}`,
+            options: chk.options,
+            correctAnswer: chk.correctAnswer,
+            explanation: chk.explanation
+          });
+        });
+      });
+      return cyberQuestions.slice(0, 20);
+    }
+
+    // Custom course: derive exam from course checkpoints & modules
+    const customQuestions: Question[] = [];
+    (course.modules || []).forEach((m, mIdx) => {
+      (m.lessons || []).forEach((l) => {
+        (l.checkpoints || []).forEach((chk, cIdx) => {
+          customQuestions.push({
+            id: `crs-${course.id}-${m.id}-${cIdx}`,
+            type: 'multiple-choice',
+            question: `[${m.title}] ${chk.question}`,
+            options: chk.options,
+            correctAnswer: chk.correctAnswer,
+            explanation: chk.explanation
+          });
+        });
+      });
+      customQuestions.push({
+        id: `crs-mod-${course.id}-${mIdx + 1}`,
+        type: 'multiple-choice',
+        question: `In "${course.title}", what is the core practical competency validated in "${m.title}"?`,
+        options: [
+          `Mastering and applying the engineering & operational principles of ${m.title}`,
+          'Skipping structural fundamentals and disabling verification controls',
+          'Operating without documented procedures or diagnostic checks',
+          'Bypassing core architectural safeguards'
+        ],
+        correctAnswer: 0,
+        explanation: `${m.title} builds core practical mastery toward completing ${course.title}.`
+      });
+    });
+
+    if (customQuestions.length === 0) {
+      customQuestions.push({
+        id: `crs-core-${course.id}-1`,
+        type: 'multiple-choice',
+        question: `What does successful completion of "${course.title}" certify?`,
+        options: [
+          'Demonstrated mastery of all published curriculum modules, practical checkpoints, and academy standards',
+          'Temporary unverified guest browsing without assessment',
+          'Partial attendance without practical evaluation',
+          'External unaccredited documentation only'
+        ],
+        correctAnswer: 0,
+        explanation: `Elohim Academy certification requires verified completion of ${course.title}.`
+      });
+    }
+
+    return customQuestions.slice(0, 20);
+  }, [course]);
 
   // Timer countdown
   useEffect(() => {
@@ -41,8 +117,7 @@ export const FinalExamModal: React.FC<FinalExamModalProps> = ({
     return () => clearInterval(interval);
   }, [isSubmitted]);
 
-  const questions = finalExamQuestions;
-  const currentQ = questions[currentIdx];
+  const currentQ = questions[currentIdx] || questions[0];
 
   const handleSelect = (optionIdx: number) => {
     if (isSubmitted) return;
@@ -66,15 +141,16 @@ export const FinalExamModal: React.FC<FinalExamModalProps> = ({
       }
     });
 
-    const percentage = Math.round((correctCount / questions.length) * 100);
+    const percentage = Math.round((correctCount / Math.max(1, questions.length)) * 100);
     const passed = percentage >= 75;
+    const prefix = course?.id === 'course-cyber-net-02' ? 'EA-CYB' : (course && course.id !== 'course-net-01' ? 'EA-CRS' : 'EA-NET');
 
     const result: FinalExamResult = {
       passed,
       score: correctCount,
       percentage,
       completedAt: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
-      certificateId: `EA-NET-${Math.floor(100000 + Math.random() * 900000)}`,
+      certificateId: `${prefix}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
       studentName
     };
 
@@ -104,7 +180,7 @@ export const FinalExamModal: React.FC<FinalExamModalProps> = ({
             </div>
             <div>
               <div className="text-sm font-bold text-slate-100">
-                Elohim Academy Comprehensive Final Examination
+                {course ? `${course.title} — Final Examination` : 'Elohim Academy Comprehensive Final Examination'}
               </div>
               <div className="text-xs text-slate-400">
                 Candidate: <span className="text-cyan-300 font-semibold">{studentName}</span> | Pass Mark: 75%
@@ -334,6 +410,9 @@ export const FinalExamModal: React.FC<FinalExamModalProps> = ({
       {showCertificate && examResult && (
         <CertificateModal
           result={examResult}
+          courseId={course?.id}
+          courseTitle={course?.title}
+          courseDescription={course?.subtitle}
           onClose={() => setShowCertificate(false)}
         />
       )}

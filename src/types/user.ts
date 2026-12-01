@@ -32,6 +32,13 @@ export interface FinalExamResult {
   studentName: string;
 }
 
+export interface CourseIsolatedProgress {
+  currentModuleId: number;
+  moduleProgress: Record<number, ModuleProgress>;
+  labProgress: Record<number, LabProgress>;
+  finalExam?: FinalExamResult;
+}
+
 export interface UserProgressState {
   studentName: string;
   enrolledDate: string;
@@ -41,4 +48,6 @@ export interface UserProgressState {
   badges: Badge[];
   totalStudyMinutes: number;
   finalExam?: FinalExamResult;
+  /** Strictly isolated per-course progression map keyed by courseId */
+  courseProgress?: Record<string, CourseIsolatedProgress>;
 }

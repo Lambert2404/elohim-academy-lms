@@ -161,8 +161,9 @@ function getStoredCourses(): Course[] {
     const raw = localStorage.getItem(STORAGE_COURSES_KEY);
     if (raw) {
       const parsed: Course[] = JSON.parse(raw);
-      // Strictly enforce No Demo Courses: Keep only authentic Elohim Academy courses
-      const valid = parsed.filter(c => c.id === 'course-net-01' || c.id === 'course-cyber-net-02' || (c.createdAt && c.createdAt > '2026-11-29T23:00:00Z'));
+      // Exclude only legacy hardcoded seed demo courses if any remain in older storage
+      const legacyDemoIds = new Set(['course-python-demo', 'course-sample-01', 'course-demo-01']);
+      const valid = parsed.filter(c => c.id && !legacyDemoIds.has(c.id));
       if (valid.length > 0) {
         return valid.map(c => {
           if (!c.accessType) {

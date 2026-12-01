@@ -49,10 +49,8 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
   // Checkout modal state
   const [checkoutCourse, setCheckoutCourse] = useState<Course | null>(null);
 
-  // Active courses from service
-  const allCourses = useMemo(() => {
-    return courseService.getAllCourses().filter(c => c.status === 'published');
-  }, []);
+  // Active courses from service (live read so newly published admin courses appear immediately)
+  const allCourses = courseService.getAllCourses().filter(c => c.status === 'published');
 
   const userId = currentUser ? currentUser.id : 'guest-student';
 
@@ -62,7 +60,7 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
     const map = new Map<string, CourseEnrollment>();
     list.forEach(e => map.set(e.courseId, e));
     return map;
-  }, [userId, allCourses]);
+  }, [userId, allCourses.length]);
 
   // Filtered courses
   const filteredCourses = useMemo(() => {
@@ -97,7 +95,7 @@ export const CourseCatalogView: React.FC<CourseCatalogViewProps> = ({
       return;
     }
 
-    if (!userEnrollments.has(course.id)) {
+    if (hasAccess && !userEnrollments.has(course.id)) {
       courseService.enrollStudent(userId, course.id);
     }
     onSelectCourse(course.id, true);

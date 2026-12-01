@@ -271,7 +271,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
       learningOutcomes: outcomes,
       targetAudience: ['University students', 'IT technicians', 'Self-paced learners'],
       isFree,
-      accessType: isFree ? 'free' : 'paid',
+      accessType: initialCourse?.accessType && !isFree ? initialCourse.accessType : (isFree ? 'free' : 'paid'),
       price: isFree ? 0 : price,
       priceTzs: isFree ? 0 : price,
       certificateEligible,

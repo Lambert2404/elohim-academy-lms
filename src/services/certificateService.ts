@@ -146,24 +146,30 @@ export const certificateService = {
     studentId: string;
     studentName: string;
     score: number;
+    courseTitle?: string;
+    courseId?: string;
   }): IssuedCertificate {
     const certs = getStoredCertificates();
     const brand = getBrandConfig();
+    const resolvedTitle = params.courseTitle || 'Networking Basics – From Zero to Practical Networking';
 
-    // Check if student already has a valid certificate
-    const existing = certs.find(c => c.studentId === params.studentId && c.status === 'valid');
+    // Check if student already has a valid certificate for THIS specific course
+    const existing = certs.find(
+      c => c.studentId === params.studentId && c.status === 'valid' && c.courseTitle === resolvedTitle
+    );
     if (existing) {
       return existing;
     }
 
+    const prefix = params.courseId === 'course-cyber-net-02' ? 'EA-CYB' : (params.courseId && params.courseId !== 'course-net-01' ? 'EA-CRS' : 'EA-NET');
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const certId = `EA-NET-${new Date().getFullYear()}-${randomSuffix}`;
+    const certId = `${prefix}-${new Date().getFullYear()}-${randomSuffix}`;
 
     const newCert: IssuedCertificate = {
       certificateId: certId,
       studentId: params.studentId,
       studentName: params.studentName,
-      courseTitle: 'Networking Basics – From Zero to Practical Networking',
+      courseTitle: resolvedTitle,
       completionDate: new Date().toISOString().split('T')[0],
       score: params.score,
       status: 'valid',
@@ -340,8 +346,14 @@ export const certificateService = {
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.letterSpacing = '0px';
-    ctx.fillText('has successfully satisfied all 17 curriculum modules, passed 13 guided practical network labs,', width / 2, 495);
-    ctx.fillText('and demonstrated verified technical competency in the comprehensive final assessment for:', width / 2, 525);
+    const isNetBasics = cert.courseTitle.toLowerCase().includes('networking basics');
+    if (isNetBasics) {
+      ctx.fillText('has successfully satisfied all 17 curriculum modules, passed 13 guided practical network labs,', width / 2, 495);
+      ctx.fillText('and demonstrated verified technical competency in the comprehensive final assessment for:', width / 2, 525);
+    } else {
+      ctx.fillText('has successfully completed all required curriculum modules, practical checkpoints,', width / 2, 495);
+      ctx.fillText('and demonstrated verified professional mastery in the final qualification assessment for:', width / 2, 525);
+    }
 
     // Course Title
     ctx.fillStyle = '#38bdf8';
@@ -350,7 +362,13 @@ export const certificateService = {
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('22 Learning Hours • OSI & TCP/IP Architecture, IPv4 Subnetting, Ethernet MAC Forwarding, Layer 3 Routing, DHCP, DNS & Diagnostics', width / 2, 625);
+    ctx.fillText(
+      isNetBasics
+        ? '22 Learning Hours • OSI & TCP/IP Architecture, IPv4 Subnetting, Ethernet MAC Forwarding, Layer 3 Routing, DHCP, DNS & Diagnostics'
+        : 'Elohim Academy Accredited Institutional Credential • Verified Practical Curriculum & Competency Standard',
+      width / 2,
+      625
+    );
 
     // 7. Credential Info Box
     const boxW = 1200;

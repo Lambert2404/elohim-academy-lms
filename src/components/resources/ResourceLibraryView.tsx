@@ -1,23 +1,77 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Search, BookOpen, Download, ExternalLink, FileText, Bookmark, Layers, Terminal, Sparkles, Filter } from 'lucide-react';
 import { allResources } from '../../data/resourcesData';
 import type { ResourceCategory, LearningResource } from '../../types/resource';
+import type { Course } from '../../types/course';
 
-export const ResourceLibraryView: React.FC = () => {
+interface ResourceLibraryViewProps {
+  course?: Course;
+}
+
+export const ResourceLibraryView: React.FC<ResourceLibraryViewProps> = ({ course }) => {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ResourceCategory | 'all'>('all');
   const [selectedModule, setSelectedModule] = useState<number | 'all'>('all');
+
+  // Strictly isolate resources to the active course
+  const courseResources: LearningResource[] = useMemo(() => {
+    if (!course || course.id === 'course-net-01') {
+      return allResources;
+    }
+
+    const extracted: LearningResource[] = [];
+    (course.modules || []).forEach((m, mIdx) => {
+      const modNum = typeof m.id === 'number' ? m.id : mIdx + 1;
+      (m.lessons || []).forEach((l) => {
+        if (l.resources && l.resources.length > 0) {
+          l.resources.forEach((r) => {
+            extracted.push({
+              id: r.id,
+              title: r.title,
+              description: `Attachment for "${l.title}" (${m.title})`,
+              category: r.type === 'packet-tracer' ? 'packet-tracer' : r.type === 'pdf' ? 'study-guide' : 'diagram',
+              source: course.instructor?.name || 'Elohim Academy Faculty',
+              moduleId: modNum,
+              accessUrl: r.url,
+              downloadUrl: r.isDownloadable ? r.url : undefined,
+              fileSize: r.fileSize,
+              language: course.language || 'English',
+              isFree: course.isFree
+            });
+          });
+        }
+        if (l.driveDownloadUrl) {
+          extracted.push({
+            id: `drv-res-${l.id}`,
+            title: `${l.title} (Lecture Media)`,
+            description: `Direct Google Drive reference for ${m.title}.`,
+            category: 'study-guide',
+            source: course.instructor?.name || 'Elohim Academy Cloud Repository',
+            moduleId: modNum,
+            accessUrl: l.drivePreviewUrl || l.driveDownloadUrl,
+            downloadUrl: l.driveDownloadUrl,
+            language: course.language || 'English',
+            isFree: course.isFree
+          });
+        }
+      });
+    });
+
+    return extracted;
+  }, [course]);
+
+  const moduleCount = !course || course.id === 'course-net-01' ? 17 : Math.max(1, course.modules?.length || 1);
 
   const categories: { id: ResourceCategory | 'all'; label: string; icon: React.ReactNode }[] = [
     { id: 'all', label: 'All Resources', icon: <Layers className="w-4 h-4" /> },
     { id: 'study-guide', label: 'Study Guides', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'diagram', label: 'Diagrams & Cheatsheets', icon: <FileText className="w-4 h-4" /> },
-    { id: 'cisco-docs', label: 'Cisco Official Docs', icon: <Sparkles className="w-4 h-4" /> },
+    { id: 'cisco-docs', label: 'Official Docs', icon: <Sparkles className="w-4 h-4" /> },
     { id: 'command-reference', label: 'CLI References', icon: <Terminal className="w-4 h-4" /> },
-    { id: 'packet-tracer', label: 'Packet Tracer Labs', icon: <Bookmark className="w-4 h-4" /> }
+    { id: 'packet-tracer', label: 'Lab Files', icon: <Bookmark className="w-4 h-4" /> }
   ];
 
-  const filteredResources = allResources.filter(res => {
+  const filteredResources = courseResources.filter(res => {
     const matchesSearch =
       res.title.toLowerCase().includes(search.toLowerCase()) ||
       res.description.toLowerCase().includes(search.toLowerCase()) ||
@@ -55,9 +109,13 @@ export const ResourceLibraryView: React.FC = () => {
             <BookOpen className="w-3.5 h-3.5" />
             Curated Academic Library
           </span>
-          <h1 className="text-3xl font-extrabold tracking-tight">Learning Resource Center</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            {course ? `${course.title.split('–')[0].trim()} — Resource Center` : 'Learning Resource Center'}
+          </h1>
           <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-            Free, legitimate study materials, downloadable architecture diagrams, Cisco Skills for All documentation, and Packet Tracer practice files aligned with the 17 course modules.
+            {!course || course.id === 'course-net-01'
+              ? 'Free, legitimate study materials, downloadable architecture diagrams, Cisco Skills for All documentation, and Packet Tracer practice files aligned with the 17 course modules.'
+              : `Dedicated study guides, downloadable attachments, and lecture media specifically curated for ${course.title}.`}
           </p>
         </div>
       </div>
@@ -84,8 +142,8 @@ export const ResourceLibraryView: React.FC = () => {
               aria-label="Filter resources by module"
               className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             >
-              <option value="all">All Modules (1 – 17)</option>
-              {Array.from({ length: 17 }, (_, i) => i + 1).map(num => (
+              <option value="all">All Modules (1 – {moduleCount})</option>
+              {Array.from({ length: moduleCount }, (_, i) => i + 1).map(num => (
                 <option key={num} value={num}>Module {num}</option>
               ))}
             </select>

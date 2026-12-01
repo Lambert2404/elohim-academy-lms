@@ -1,4 +1,4 @@
-import type { UserProgressState, FinalExamResult } from '../types/user';
+import type { UserProgressState, FinalExamResult, CourseIsolatedProgress } from '../types/user';
 import type { VideoProgressRecord } from '../types/video';
 import { allModules } from '../data/modulesData';
 import { allLabs } from '../data/labsData';
@@ -238,6 +238,166 @@ export const progressService = {
     const current = this.getProgress(userId);
     current.userProgress.finalExam = result;
     current.finalExamPassed = result.passed;
+
+    const saved = this.saveProgress(userId, current);
+    return saved.userProgress;
+  },
+
+  // --- Strictly Course-Isolated Progress Methods ---
+  getCourseState(userId: string, courseId: string): CourseIsolatedProgress {
+    const record = this.getProgress(userId);
+    const map = record.userProgress.courseProgress || {};
+    if (map[courseId]) {
+      return map[courseId];
+    }
+    // Backward compatibility ONLY for legacy course-net-01
+    if (courseId === 'course-net-01') {
+      return {
+        currentModuleId: record.userProgress.currentModuleId || 1,
+        moduleProgress: record.userProgress.moduleProgress || {},
+        labProgress: record.userProgress.labProgress || {},
+        finalExam: record.userProgress.finalExam
+      };
+    }
+    return {
+      currentModuleId: 1,
+      moduleProgress: {},
+      labProgress: {}
+    };
+  },
+
+  markCourseLessonCompleted(
+    userId: string,
+    courseId: string,
+    moduleId: number,
+    lessonId: string
+  ): UserProgressState {
+    if (courseId === 'course-net-01') {
+      // Keep legacy state synchronized as well
+      this.markLessonCompleted(userId, moduleId, lessonId);
+    }
+    const current = this.getProgress(userId);
+    if (!current.userProgress.courseProgress) {
+      current.userProgress.courseProgress = {};
+    }
+    const cState = this.getCourseState(userId, courseId);
+    const modProg = cState.moduleProgress[moduleId] || {
+      moduleId,
+      completedLessons: [],
+      quizPassed: false,
+      quizScore: 0,
+      quizAttempts: 0,
+      timeSpentMinutes: 0
+    };
+
+    const newCompleted = Array.from(new Set([...modProg.completedLessons, lessonId]));
+    current.userProgress.courseProgress[courseId] = {
+      ...cState,
+      currentModuleId: moduleId,
+      moduleProgress: {
+        ...cState.moduleProgress,
+        [moduleId]: {
+          ...modProg,
+          completedLessons: newCompleted
+        }
+      }
+    };
+
+    const saved = this.saveProgress(userId, current);
+    return saved.userProgress;
+  },
+
+  recordCourseQuizScore(
+    userId: string,
+    courseId: string,
+    moduleId: number,
+    score: number,
+    maxModulesCount = 17
+  ): UserProgressState {
+    if (courseId === 'course-net-01') {
+      this.recordQuizScore(userId, moduleId, score);
+    }
+    const current = this.getProgress(userId);
+    if (!current.userProgress.courseProgress) {
+      current.userProgress.courseProgress = {};
+    }
+    const cState = this.getCourseState(userId, courseId);
+    const modProg = cState.moduleProgress[moduleId] || {
+      moduleId,
+      completedLessons: [],
+      quizPassed: false,
+      quizScore: 0,
+      quizAttempts: 0,
+      timeSpentMinutes: 0
+    };
+
+    const nextModId = Math.min(Math.max(1, maxModulesCount), moduleId + 1);
+    current.userProgress.courseProgress[courseId] = {
+      ...cState,
+      currentModuleId: nextModId,
+      moduleProgress: {
+        ...cState.moduleProgress,
+        [moduleId]: {
+          ...modProg,
+          quizPassed: true,
+          quizScore: score,
+          quizAttempts: modProg.quizAttempts + 1
+        }
+      }
+    };
+
+    const saved = this.saveProgress(userId, current);
+    return saved.userProgress;
+  },
+
+  markCourseLabCompleted(
+    userId: string,
+    courseId: string,
+    labId: number,
+    score: number
+  ): UserProgressState {
+    if (courseId === 'course-net-01') {
+      this.markLabCompleted(userId, labId, score);
+    }
+    const current = this.getProgress(userId);
+    if (!current.userProgress.courseProgress) {
+      current.userProgress.courseProgress = {};
+    }
+    const cState = this.getCourseState(userId, courseId);
+    current.userProgress.courseProgress[courseId] = {
+      ...cState,
+      labProgress: {
+        ...cState.labProgress,
+        [labId]: {
+          labId,
+          completed: true,
+          score,
+          completedAt: new Date().toISOString()
+        }
+      }
+    };
+
+    const saved = this.saveProgress(userId, current);
+    return saved.userProgress;
+  },
+
+  recordCourseFinalExam(
+    userId: string,
+    courseId: string,
+    result: FinalExamResult
+  ): UserProgressState {
+    if (courseId === 'course-net-01') {
+      this.recordFinalExam(userId, result);
+    }
+    const current = this.getProgress(userId);
+    if (!current.userProgress.courseProgress) {
+      current.userProgress.courseProgress = {};
+    }
+    const cState = this.getCourseState(userId, courseId);
+    current.userProgress.courseProgress[courseId] = {
+      ...cState,
+      finalExam: result
+    };
 
     const saved = this.saveProgress(userId, current);
     return saved.userProgress;

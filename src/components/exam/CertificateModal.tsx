@@ -8,6 +8,9 @@ import type { IssuedCertificate } from '../../types/brand';
 interface CertificateModalProps {
   result: FinalExamResult;
   studentId?: string;
+  courseId?: string;
+  courseTitle?: string;
+  courseDescription?: string;
   onClose: () => void;
   onOpenVerify?: (certId: string) => void;
 }
@@ -15,6 +18,9 @@ interface CertificateModalProps {
 export const CertificateModal: React.FC<CertificateModalProps> = ({
   result,
   studentId = 'EA-STD-1001',
+  courseId = 'course-net-01',
+  courseTitle = 'Networking Basics – From Zero to Practical Networking',
+  courseDescription,
   onClose,
   onOpenVerify
 }) => {
@@ -28,23 +34,26 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
     const cert = certificateService.issueCertificate({
       studentId,
       studentName: result.studentName,
-      score: result.percentage
+      score: result.percentage,
+      courseTitle,
+      courseId
     });
     setIssuedCert(cert);
-  }, [studentId, result.studentName, result.percentage]);
+  }, [studentId, result.studentName, result.percentage, courseTitle, courseId]);
 
   const handlePrint = () => {
     window.print();
   };
 
-  const activeCertId = issuedCert ? issuedCert.certificateId : (result.certificateId || `EA-NET-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
+  const prefix = courseId === 'course-cyber-net-02' ? 'EA-CYB' : (courseId !== 'course-net-01' ? 'EA-CRS' : 'EA-NET');
+  const activeCertId = issuedCert ? issuedCert.certificateId : (result.certificateId || `${prefix}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
 
   const handleDownload = async () => {
     const certToDownload: IssuedCertificate = issuedCert || {
       certificateId: activeCertId,
       studentId,
       studentName: result.studentName,
-      courseTitle: 'Networking Basics – From Zero to Practical Networking',
+      courseTitle,
       completionDate: result.completedAt || new Date().toISOString().split('T')[0],
       score: result.percentage,
       status: 'valid',
@@ -153,14 +162,18 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             </h2>
 
             <p className="text-xs text-slate-300 max-w-lg mx-auto leading-relaxed mb-4">
-              has successfully completed all 17 curriculum modules, passed 13 guided practical network labs, and demonstrated practical competency in the comprehensive final assessment for:
+              {courseId === 'course-net-01'
+                ? 'has successfully completed all 17 curriculum modules, passed 13 guided practical network labs, and demonstrated practical competency in the comprehensive final assessment for:'
+                : 'has successfully completed all required curriculum modules, practical checkpoints, and demonstrated verified proficiency in the comprehensive final assessment for:'}
             </p>
 
             <div className="text-lg font-bold text-cyan-300 mb-1">
-              Networking Basics – From Zero to Practical Networking
+              {courseTitle}
             </div>
             <div className="text-xs text-slate-400 mb-6">
-              22 Learning Hours • OSI & TCP/IP Architecture, IPv4 Subnetting, Ethernet MAC Forwarding, Layer 3 Routing, DHCP, DNS, and Diagnostic Troubleshooting.
+              {courseDescription || (courseId === 'course-net-01'
+                ? '22 Learning Hours • OSI & TCP/IP Architecture, IPv4 Subnetting, Ethernet MAC Forwarding, Layer 3 Routing, DHCP, DNS, and Diagnostic Troubleshooting.'
+                : 'Elohim Academy Accredited Institutional Credential • Verified Practical Curriculum & Competency Standard')}
             </div>
 
             {/* Credential Details Grid */}

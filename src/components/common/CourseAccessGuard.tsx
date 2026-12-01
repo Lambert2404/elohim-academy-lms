@@ -79,12 +79,20 @@ export const CourseAccessGuard: React.FC<CourseAccessGuardProps> = ({
               {course.category}
             </span>
             <div className="text-right">
-              <span className="text-xl font-black text-cyan-400 font-mono">
-                TZS {priceTzs.toLocaleString()}
-              </span>
-              <span className="text-[10px] text-slate-500 ml-1 font-mono">
-                (~${course.priceUsd || Math.round(priceTzs / 2600)} USD)
-              </span>
+              {course.accessType === 'paid' ? (
+                <>
+                  <span className="text-xl font-black text-cyan-400 font-mono">
+                    TZS {priceTzs.toLocaleString()}
+                  </span>
+                  <span className="text-[10px] text-slate-500 ml-1 font-mono">
+                    (~${course.priceUsd || Math.round(priceTzs / 2600)} USD)
+                  </span>
+                </>
+              ) : (
+                <span className="text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                  {course.accessType === 'admin_assigned' ? 'Admin Assigned Only' : 'Restricted Cohort'}
+                </span>
+              )}
             </div>
           </div>
 
@@ -118,14 +126,20 @@ export const CourseAccessGuard: React.FC<CourseAccessGuardProps> = ({
 
         {/* Action Buttons */}
         <div className="space-y-3 pt-2">
-          <button
-            onClick={() => onOpenCheckout(course)}
-            className="w-full py-3.5 px-6 rounded-2xl font-bold text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>{t('guard_enroll_btn')} (TZS {priceTzs.toLocaleString()})</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          {course.accessType === 'paid' ? (
+            <button
+              onClick={() => onOpenCheckout(course)}
+              className="w-full py-3.5 px-6 rounded-2xl font-bold text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{t('guard_enroll_btn')} (TZS {priceTzs.toLocaleString()})</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <div className="p-4 rounded-2xl bg-purple-950/30 border border-purple-500/30 text-xs text-purple-200 text-center leading-relaxed">
+              This is an <strong>{course.accessType === 'admin_assigned' ? 'Admin-Assigned' : 'Restricted'}</strong> academic program. Contact Elohim Academy Admissions on WhatsApp (+255789418753) to request manual cohort activation.
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button

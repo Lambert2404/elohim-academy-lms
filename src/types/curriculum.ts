@@ -1,3 +1,5 @@
+import type { LessonResourceItem } from './course';
+
 export interface Question {
   id: string;
   type: 'multiple-choice' | 'multi-select' | 'true-false' | 'scenario';
@@ -23,6 +25,9 @@ export interface Lesson {
   keyTakeaways: string[];
   diagram?: InteractiveDiagramSpec;
   knowledgeCheck?: Question;
+  videoUrl?: string;
+  driveFileId?: string;
+  resources?: LessonResourceItem[];
 }
 
 export interface Module {

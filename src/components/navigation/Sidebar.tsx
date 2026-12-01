@@ -4,6 +4,8 @@ import type { UserProfile } from '../../types/auth';
 import { allModules } from '../../data/modulesData';
 import { allLabs } from '../../data/labsData';
 import { courseService } from '../../services/courseService';
+import { progressService } from '../../services/progressService';
+import { paymentService } from '../../services/paymentService';
 import { useTranslation } from '../../i18n/LanguageContext';
 import {
   LayoutDashboard,
@@ -43,7 +45,7 @@ interface SidebarProps {
   progress: UserProgressState;
   currentUser: UserProfile | null;
   activeCourseId?: string;
-  onSelectCourse?: (courseId: string) => void;
+  onSelectCourse?: (courseId: string, startLesson?: boolean) => void;
   onNavigate: (view: NavView, id?: number) => void;
   onOpenAuth: () => void;
   onOpenProfile: () => void;
@@ -72,15 +74,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const userId = currentUser ? currentUser.id : 'guest-student';
 
-  const allCourses = useMemo(() => courseService.getAllCourses(), []);
+  const allCourses = courseService.getAllCourses();
   const activeCourse = useMemo(() => {
     return allCourses.find(c => c.id === activeCourseId) || allCourses[0];
   }, [allCourses, activeCourseId]);
 
+  const activeCourseState = useMemo(() => {
+    return progressService.getCourseState(userId, activeCourseId);
+  }, [userId, activeCourseId, progress]);
+
   const enrolledCourses = useMemo(() => {
     const list = courseService.getUserEnrollments(userId);
-    return list.map(enr => allCourses.find(c => c.id === enr.courseId)).filter(Boolean);
-  }, [userId, allCourses]);
+    return list
+      .map(enr => allCourses.find(c => c.id === enr.courseId))
+      .filter((c): c is NonNullable<typeof c> =>
+        Boolean(c && c.status === 'published' && paymentService.hasCourseAccess(userId, c.id, c.accessType))
+      );
+  }, [userId, allCourses.length, currentView]);
 
   // Is the student inside a specific course workspace? (NetAcad / Udemy style)
   const inCourseWorkspace = currentView !== 'dashboard' && currentView !== 'catalog' && currentView !== 'verify' && currentView !== 'admin';
@@ -104,13 +114,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const handleLaunchCourseFromPortal = (courseId: string) => {
     if (onSelectCourse) {
-      onSelectCourse(courseId);
-    }
-    if (courseId === 'course-cyber-net-02') {
+      onSelectCourse(courseId, true);
+    } else if (courseId === 'course-cyber-net-02') {
       handleNavClick('videos');
     } else {
       handleNavClick('module', 1);
     }
+    if (onCloseMobile) onCloseMobile();
   };
 
   return (
@@ -296,7 +306,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <div className="space-y-0.5 mt-1 pl-2 max-h-48 overflow-y-auto">
                       {allLabs.map((l) => {
                         const isSelected = currentView === 'lab' && selectedLabId === l.id;
-                        const isDone = progress.labProgress[l.id]?.completed;
+                        const isDone = activeCourseState.labProgress[l.id]?.completed;
 
                         return (
                           <button
@@ -347,7 +357,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {activeCourseId === 'course-net-01' ? (
                       allModules.map((m) => {
                         const isSelected = currentView === 'module' && selectedModuleId === m.id;
-                        const isPassed = progress.moduleProgress[m.id]?.quizPassed;
+                        const isPassed = activeCourseState.moduleProgress[m.id]?.quizPassed;
 
                         return (
                           <button
@@ -375,6 +385,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       (activeCourse?.modules || []).map((m, idx) => {
                         const modNum = typeof m.id === 'number' ? m.id : idx + 1;
                         const isSelected = currentView === 'module' && selectedModuleId === modNum;
+                        const isPassed = activeCourseState.moduleProgress[modNum]?.quizPassed;
                         return (
                           <button
                             key={m.id}
@@ -391,9 +402,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               </span>
                               <span className="truncate">{m.title}</span>
                             </div>
-                            <span className="text-[10px] text-slate-500 shrink-0 font-mono">
-                              {m.lessons.length}L
-                            </span>
+                            {isPassed ? (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                            ) : (
+                              <span className="text-[10px] text-slate-500 shrink-0 font-mono">
+                                {m.lessons.length}L
+                              </span>
+                            )}
                           </button>
                         );
                       })
@@ -432,7 +447,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Award className="w-4 h-4 text-amber-400" />
                   <span>Certification Exam</span>
                 </div>
-                {progress.finalExam?.passed && (
+                {activeCourseState.finalExam?.passed && (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 )}
               </button>

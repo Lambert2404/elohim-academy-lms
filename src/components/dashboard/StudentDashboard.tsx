@@ -6,6 +6,7 @@ import { allLabs } from '../../data/labsData';
 import { courseService } from '../../services/courseService';
 import { certificateService } from '../../services/certificateService';
 import { progressService } from '../../services/progressService';
+import { paymentService } from '../../services/paymentService';
 import {
   Award,
   BookOpen,
@@ -58,18 +59,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 }) => {
   const userId = currentUser ? currentUser.id : 'guest-student';
 
-  // Multi-Course enrollments
-  const allCourses = useMemo(() => courseService.getAllCourses(), []);
-  const enrollments = useMemo(() => courseService.getUserEnrollments(userId), [userId, allCourses]);
+  // Multi-Course enrollments (live read to reflect admin publications and payments immediately)
+  const allCourses = courseService.getAllCourses();
+  const enrollments = courseService.getUserEnrollments(userId);
 
-  // Ensure enrolled course list with isolated per-course progress
+  // Ensure enrolled course list with isolated per-course progress (never auto-enroll unpaid paid/restricted courses)
   const enrolledCourseList = useMemo(() => {
     let list = enrollments
       .map(enr => {
         const course = allCourses.find(c => c.id === enr.courseId);
+        const hasAccess = course ? paymentService.hasCourseAccess(userId, course.id, course.accessType) : false;
         return {
           enrollment: enr,
           course,
+          hasAccess,
           isolatedProgress: course ? courseService.getCourseIsolatedProgress(userId, course.id, progress) : {
             percentage: enr.progressPercentage,
             completedCount: enr.completedLessonIds.length,
@@ -78,27 +81,34 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           }
         };
       })
-      .filter(item => item.course !== undefined);
+      .filter(item => item.course !== undefined && item.course.status === 'published' && item.hasAccess);
 
     if (list.length === 0) {
-      // Auto-populate with published courses
-      const published = allCourses.filter(c => c.status === 'published');
-      list = published.map(c => {
+      // Auto-populate ONLY with published FREE courses or explicitly granted courses
+      const eligible = allCourses.filter(
+        c => c.status === 'published' && paymentService.hasCourseAccess(userId, c.id, c.accessType)
+      );
+      list = eligible.map(c => {
         const enr = courseService.enrollStudent(userId, c.id);
         return {
           enrollment: enr,
           course: c,
+          hasAccess: true,
           isolatedProgress: courseService.getCourseIsolatedProgress(userId, c.id, progress)
         };
       });
     }
 
     return list;
-  }, [enrollments, allCourses, userId, progress]);
+  }, [enrollments.length, allCourses.length, userId, progress]);
 
   const activeCourse = useMemo(() => {
     return allCourses.find(c => c.id === activeCourseId) || allCourses[0];
   }, [allCourses, activeCourseId]);
+
+  const activeCourseState = useMemo(() => {
+    return activeCourse ? progressService.getCourseState(userId, activeCourse.id) : progressService.getCourseState(userId, 'course-net-01');
+  }, [activeCourse, userId, progress]);
 
   // Active course specific videos and features
   const activeCourseVideos = useMemo(() => {
@@ -109,15 +119,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     return activeCourse ? courseService.getCourseFeatures(activeCourse) : ['curriculum'];
   }, [activeCourse]);
 
-  const activeCourseProgress = useMemo(() => {
-    return activeCourse ? courseService.getCourseIsolatedProgress(userId, activeCourse.id, progress) : {
-      percentage: 0,
-      completedCount: 0,
-      totalCount: 1,
-      statusText: '0% Completed'
-    };
-  }, [activeCourse, userId, progress]);
-
   // Platform-wide aggregate stats
   const totalEnrolled = enrolledCourseList.length;
   const completedCoursesCount = enrolledCourseList.filter(item => item.isolatedProgress.percentage >= 100).length;
@@ -127,24 +128,28 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const issuedCertificates = certificateService.getStudentCertificates(currentUser?.studentId || 'EA-STD-1001');
 
-  // Skill Badges
+  // Skill Badges (strictly reflecting real course-specific achievements)
+  const netState = progressService.getCourseState(userId, 'course-net-01');
+  const netCompletedMods = Object.values(netState.moduleProgress || {}).filter(m => m.quizPassed).length;
+  const netCompletedLabs = Object.values(netState.labProgress || {}).filter(l => l.completed).length;
   const badges = [
-    { id: 'b1', name: 'First Packet', description: 'Placed your first network device and link', icon: '⚡', earned: cableCount >= 1 || deviceCount >= 2 },
-    { id: 'b2', name: 'Ethernet Specialist', description: 'Mastered Layer 2 framing and switch MAC learning', icon: '🔌', earned: activeCourseProgress.percentage >= 40 },
-    { id: 'b3', name: 'Subnet Navigator', description: 'Calculated IPv4 network IDs and default gateways', icon: '🌐', earned: activeCourseProgress.percentage >= 60 },
+    { id: 'b1', name: 'First Packet', description: 'Placed your first network device and link', icon: '⚡', earned: netCompletedLabs >= 1 || cableCount >= 1 || deviceCount >= 2 },
+    { id: 'b2', name: 'Ethernet Specialist', description: 'Mastered Layer 2 framing and switch MAC learning', icon: '🔌', earned: netCompletedMods >= 7 },
+    { id: 'b3', name: 'Subnet Navigator', description: 'Calculated IPv4 network IDs and default gateways', icon: '🌐', earned: netCompletedMods >= 9 },
     { id: 'b4', name: 'Cyber Defender', description: 'Completed Threat Analysis & Packet Inspections', icon: '🛡️', earned: enrolledCourseList.some(c => c.course?.id === 'course-cyber-net-02' && c.isolatedProgress.completedCount >= 5) },
-    { id: 'b5', name: 'Packet Detective', description: 'Diagnosed and resolved multi-subnet routing faults', icon: '🔍', earned: activeCourseProgress.percentage >= 80 },
-    { id: 'b6', name: 'Certified Graduate', description: 'Passed official comprehensive qualification', icon: '🎓', earned: completedCoursesCount >= 1 || !!progress.finalExam?.passed }
+    { id: 'b5', name: 'Packet Detective', description: 'Diagnosed and resolved multi-subnet routing faults', icon: '🔍', earned: netCompletedLabs >= 13 },
+    { id: 'b6', name: 'Certified Graduate', description: 'Passed official comprehensive qualification', icon: '🎓', earned: issuedCertificates.length > 0 || completedCoursesCount >= 1 || !!activeCourseState.finalExam?.passed }
   ];
 
   const handleLaunchCourse = (courseId: string) => {
     if (onSelectCourse) {
       onSelectCourse(courseId);
     }
+    const targetCourseState = progressService.getCourseState(userId, courseId);
     if (courseId === 'course-cyber-net-02') {
       if (onOpenVideos) onOpenVideos();
     } else {
-      onOpenModule(progress.currentModuleId || 1);
+      onOpenModule(targetCourseState.currentModuleId || 1);
     }
   };
 
@@ -260,14 +265,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
           <div className="my-2">
             <div className="text-3xl font-extrabold text-slate-900 dark:text-white font-mono">
-              {issuedCertificates.length > 0 ? issuedCertificates.length : (progress.finalExam?.passed ? 1 : 0)}
+              {issuedCertificates.length > 0 ? issuedCertificates.length : (activeCourseState.finalExam?.passed ? 1 : 0)}
             </div>
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400">
             Publicly verifiable with cryptographic ID
           </div>
           <div className="pt-2 flex items-center justify-between text-xs">
-            {progress.finalExam?.passed && onViewCertificate ? (
+            {activeCourseState.finalExam?.passed && onViewCertificate ? (
               <button
                 onClick={onViewCertificate}
                 className="text-cyan-400 hover:underline font-semibold"
@@ -540,73 +545,142 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </div>
 
                 <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {(activeCourse.id === 'course-net-01' ? allModules : activeCourse.modules || []).slice(0, 6).map((m: any, idx: number) => {
-                    const modId = typeof m.id === 'number' ? m.id : idx + 1;
-                    const isPassed = progress.moduleProgress[modId]?.quizPassed;
-                    return (
-                      <div
-                        key={m.id}
-                        onClick={() => onOpenModule(modId)}
-                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800/80 hover:border-cyan-500/40 flex items-center justify-between cursor-pointer transition"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-cyan-400 text-xs font-bold font-mono flex items-center justify-center border border-slate-300 dark:border-slate-700">
-                            {modId}
-                          </span>
-                          <div>
-                            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">{m.title}</div>
-                            <div className="text-[10px] text-slate-400">{m.category || 'Architecture'} • {m.durationHours || 2}h</div>
+                  {(activeCourse.id === 'course-net-01' ? allModules : activeCourse.modules || []).length === 0 ? (
+                    <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">
+                      Modules for this course are being published by the instructor.
+                    </div>
+                  ) : (
+                    (activeCourse.id === 'course-net-01' ? allModules : activeCourse.modules || []).slice(0, 6).map((m: any, idx: number) => {
+                      const modId = typeof m.id === 'number' ? m.id : idx + 1;
+                      const isPassed = activeCourseState.moduleProgress[modId]?.quizPassed;
+                      return (
+                        <div
+                          key={m.id}
+                          onClick={() => onOpenModule(modId)}
+                          className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800/80 hover:border-cyan-500/40 flex items-center justify-between cursor-pointer transition"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-cyan-400 text-xs font-bold font-mono flex items-center justify-center border border-slate-300 dark:border-slate-700">
+                              {modId}
+                            </span>
+                            <div>
+                              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">{m.title}</div>
+                              <div className="text-[10px] text-slate-400">
+                                {activeCourse.id === 'course-net-01' ? `${m.category || 'Architecture'} • ${m.durationHours || 2}h` : `${(m.lessons || []).length} Lessons`}
+                              </div>
+                            </div>
                           </div>
+                          {isPassed ? (
+                            <span className="text-[11px] text-emerald-400 font-medium">Passed</span>
+                          ) : (
+                            <span className="text-[11px] text-cyan-400 font-medium">Start</span>
+                          )}
                         </div>
-                        {isPassed ? (
-                          <span className="text-[11px] text-emerald-400 font-medium">Passed</span>
-                        ) : (
-                          <span className="text-[11px] text-cyan-400 font-medium">Start</span>
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
               </div>
 
-              {/* Course-Specific Practical Labs */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <FlaskConical className="w-4 h-4 text-purple-400" />
-                    <span>Hands-On Practical Labs</span>
-                  </h3>
-                  <span className="text-xs text-slate-400">Packet Tracer & Guided Simulators</span>
-                </div>
+              {/* Right Panel: Strictly Course-Specific Features (NO Cross-Course Lab Bleeding) */}
+              {activeCourse.id === 'course-net-01' ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <FlaskConical className="w-4 h-4 text-purple-400" />
+                      <span>Hands-On Practical Labs</span>
+                    </h3>
+                    <span className="text-xs text-slate-400">Packet Tracer & Guided Simulators</span>
+                  </div>
 
-                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {allLabs.slice(0, 6).map((l) => {
-                    const isDone = progress.labProgress[l.id]?.completed;
-                    return (
-                      <div
-                        key={l.id}
-                        onClick={() => onOpenLab(l.id)}
-                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800/80 hover:border-purple-500/40 flex items-center justify-between cursor-pointer transition"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-purple-400 text-xs font-bold font-mono flex items-center justify-center border border-slate-300 dark:border-slate-700">
-                            {l.id}
-                          </span>
-                          <div>
-                            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">{l.title}</div>
-                            <div className="text-[10px] text-slate-400">{l.difficulty} • {l.estimatedMinutes} mins</div>
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {allLabs.slice(0, 6).map((l) => {
+                      const isDone = activeCourseState.labProgress[l.id]?.completed;
+                      return (
+                        <div
+                          key={l.id}
+                          onClick={() => onOpenLab(l.id)}
+                          className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800/80 hover:border-purple-500/40 flex items-center justify-between cursor-pointer transition"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-800 text-purple-400 text-xs font-bold font-mono flex items-center justify-center border border-slate-300 dark:border-slate-700">
+                              {l.id}
+                            </span>
+                            <div>
+                              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">{l.title}</div>
+                              <div className="text-[10px] text-slate-400">{l.difficulty} • {l.estimatedMinutes} mins</div>
+                            </div>
                           </div>
+                          {isDone ? (
+                            <span className="text-[11px] text-emerald-400 font-medium">Completed</span>
+                          ) : (
+                            <span className="text-[11px] text-purple-400 font-medium">Launch</span>
+                          )}
                         </div>
-                        {isDone ? (
-                          <span className="text-[11px] text-emerald-400 font-medium">Completed</span>
-                        ) : (
-                          <span className="text-[11px] text-purple-400 font-medium">Launch</span>
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              ) : activeCourseVideos.length > 0 ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Video className="w-4 h-4 text-indigo-400" />
+                      <span>Course Video Classroom ({activeCourseVideos.length})</span>
+                    </h3>
+                    <span className="text-xs text-slate-400">Dedicated Course Stream</span>
+                  </div>
+
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {activeCourseVideos.slice(0, 6).map((vid) => {
+                      const vState = progressService.getVideoProgress(userId, vid.id, activeCourse.id);
+                      return (
+                        <div
+                          key={vid.id}
+                          onClick={() => onOpenVideos && onOpenVideos()}
+                          className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 hover:bg-slate-100 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800/80 hover:border-indigo-500/40 flex items-center justify-between cursor-pointer transition"
+                        >
+                          <div className="flex items-center gap-3 truncate">
+                            <PlayCircle className="w-5 h-5 text-indigo-400 shrink-0" />
+                            <div className="truncate">
+                              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">{vid.title}</div>
+                              <div className="text-[10px] text-slate-400">Module {vid.moduleId} • {Math.round(vid.durationSeconds / 60)}m</div>
+                            </div>
+                          </div>
+                          <span className="text-[11px] text-indigo-400 font-medium shrink-0">
+                            {vState?.isCompleted ? 'Watched' : 'Play'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <GraduationCap className="w-4 h-4 text-emerald-400" />
+                      <span>Course Outcomes & Standards</span>
+                    </h3>
+                    <span className="text-xs text-slate-400">{activeCourse.estimatedDuration}</span>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                    {(activeCourse.learningOutcomes || []).length > 0 ? (
+                      activeCourse.learningOutcomes.slice(0, 5).map((outcome, oIdx) => (
+                        <div key={oIdx} className="flex items-start gap-2 text-xs text-slate-300">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>{outcome}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-slate-400">
+                        {activeCourse.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

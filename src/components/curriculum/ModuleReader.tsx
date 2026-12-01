@@ -11,7 +11,11 @@ import {
   Award,
   FlaskConical,
   ListOrdered,
-  ArrowRight
+  ArrowRight,
+  Video,
+  FileText,
+  ExternalLink,
+  Download
 } from 'lucide-react';
 
 interface ModuleReaderProps {
@@ -312,10 +316,90 @@ export const ModuleReader: React.FC<ModuleReaderProps> = ({
                 </h2>
               </div>
 
+              {/* Embedded Lesson Video Player (Google Drive or Direct Video) */}
+              {(currentLesson.videoUrl || currentLesson.driveFileId) && (() => {
+                const rawUrl = currentLesson.videoUrl || (currentLesson.driveFileId ? `https://drive.google.com/file/d/${currentLesson.driveFileId}/preview` : '');
+                const isDrive = rawUrl.includes('drive.google.com');
+                const embedUrl = isDrive && !rawUrl.includes('/preview')
+                  ? rawUrl.replace(/\/view.*$/, '/preview')
+                  : rawUrl;
+                return (
+                  <div className="rounded-2xl overflow-hidden border border-slate-800 bg-black shadow-xl space-y-2">
+                    <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800 text-xs">
+                      <span className="font-semibold text-indigo-300 flex items-center gap-2">
+                        <Video className="w-4 h-4 text-indigo-400" />
+                        <span>Lesson Video Lecture</span>
+                      </span>
+                      <a
+                        href={rawUrl.replace('/preview', '/view')}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] text-cyan-400 hover:underline flex items-center gap-1"
+                      >
+                        <span>Open in Drive</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                    <div className="aspect-video w-full bg-black">
+                      {isDrive || embedUrl.includes('youtube.com') || embedUrl.includes('vimeo.com') ? (
+                        <iframe
+                          src={embedUrl}
+                          title={currentLesson.title}
+                          className="w-full h-full border-0"
+                          allow="autoplay; encrypted-media; fullscreen"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <video
+                          src={embedUrl}
+                          controls
+                          className="w-full h-full object-contain"
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Lesson Body Content */}
               <div className="prose prose-invert prose-slate max-w-none text-slate-200 text-sm leading-relaxed space-y-4">
                 {renderFormattedMarkdown(currentLesson.content)}
               </div>
+
+              {/* Lesson Resources & Study Attachments */}
+              {currentLesson.resources && currentLesson.resources.length > 0 && (
+                <div className="p-5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-3">
+                  <div className="text-xs font-bold text-blue-400 uppercase tracking-wider flex items-center gap-2">
+                    <FileText className="w-4 h-4" />
+                    <span>Lesson Study Files & Downloads ({currentLesson.resources.length})</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {currentLesson.resources.map((res) => (
+                      <a
+                        key={res.id}
+                        href={res.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-blue-500/40 flex items-center justify-between transition group"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="text-xs font-semibold text-slate-200 group-hover:text-blue-300 truncate">
+                            {res.title}
+                          </div>
+                          <div className="text-[10px] text-slate-500 uppercase font-mono">
+                            {res.type} {res.fileSize ? `• ${res.fileSize}` : ''}
+                          </div>
+                        </div>
+                        {res.isDownloadable ? (
+                          <Download className="w-4 h-4 text-blue-400 shrink-0" />
+                        ) : (
+                          <ExternalLink className="w-4 h-4 text-slate-400 shrink-0" />
+                        )}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Interactive Diagram if specified */}
               {currentLesson.diagram && (

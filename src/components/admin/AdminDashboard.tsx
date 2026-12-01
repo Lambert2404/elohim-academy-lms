@@ -217,9 +217,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleApproveCourse = (course: Course) => {
     courseService.approveCourse(course.id, currentUser?.fullName || 'Institutional Academic Board');
-    setSaveStatus(`Course "${course.title}" approved. Ready to publish.`);
+    courseService.publishCourse(course.id);
+    setSaveStatus(`Course "${course.title}" approved & published live for students.`);
     loadData();
-    setTimeout(() => setSaveStatus(null), 3000);
+    setTimeout(() => setSaveStatus(null), 4000);
   };
 
   const handlePublishCourse = (course: Course) => {
@@ -749,21 +750,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </button>
 
                       {course.status === 'draft' && (
-                        <button
-                          onClick={() => handleSubmitReview(course)}
-                          className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
-                          title="Submit to Academic Reviewer"
-                        >
-                          Submit Review
-                        </button>
+                        <>
+                          <button
+                            onClick={() => handleSubmitReview(course)}
+                            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 hover:bg-amber-500/30"
+                            title="Submit to Academic Reviewer"
+                          >
+                            Submit Review
+                          </button>
+                          {currentUser?.role === 'admin' && (
+                            <button
+                              onClick={() => handleApproveCourse(course)}
+                              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs"
+                              title="Approve & Publish Live"
+                            >
+                              Approve & Publish
+                            </button>
+                          )}
+                        </>
                       )}
                       {course.status === 'pending_review' && (
                         <button
                           onClick={() => handleApproveCourse(course)}
                           className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-500 text-white shadow-xs"
-                          title="Approve Course for Publication"
+                          title="Approve & Publish Live to Student Catalog"
                         >
-                          Approve
+                          Approve & Publish
                         </button>
                       )}
                       {course.status === 'approved' && (

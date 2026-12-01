@@ -205,25 +205,35 @@ export function App() {
     }
   }, [topology]);
 
-  // Handle lesson completion with automatic continuity
+  // Handle lesson completion with automatic continuity (strictly isolated per course)
   const handleCompleteLesson = (lessonId: string) => {
     const userId = currentUser ? currentUser.id : 'guest-student';
-    const updated = progressService.markLessonCompleted(userId, selectedModuleId, lessonId);
+    const updated = progressService.markCourseLessonCompleted(userId, activeCourseId, selectedModuleId, lessonId);
     setProgress(updated);
 
     // Also update multi-course enrollment progress
     courseService.completeLesson(userId, activeCourseId, lessonId, selectedModuleId);
   };
 
-  // Handle module quiz pass
+  // Handle module quiz pass (strictly isolated per course)
   const handlePassModuleQuiz = (score: number) => {
     const userId = currentUser ? currentUser.id : 'guest-student';
-    const updated = progressService.recordQuizScore(userId, selectedModuleId, score);
+    const maxMods = Math.max(1, currentCourseModules.length);
+    const updated = progressService.recordCourseQuizScore(userId, activeCourseId, selectedModuleId, score, maxMods);
     setProgress(updated);
-    setSelectedModuleId(Math.min(allModules.length, selectedModuleId + 1));
+
+    // Update enrollment quizScores map
+    const existingEnr = courseService.getCourseEnrollment(userId, activeCourseId);
+    if (existingEnr) {
+      courseService.updateEnrollmentProgress(userId, activeCourseId, {
+        quizScores: { ...existingEnr.quizScores, [String(selectedModuleId)]: score }
+      });
+    }
+
+    setSelectedModuleId(Math.min(maxMods, selectedModuleId + 1));
   };
 
-  // Run Lab Validation
+  // Run Lab Validation (strictly isolated per course)
   const handleRunLabValidation = () => {
     const lab = getLabById(selectedLabId);
     if (!lab) return;
@@ -233,21 +243,23 @@ export function App() {
 
     if (result.overallPassed) {
       const userId = currentUser ? currentUser.id : 'guest-student';
-      const updated = progressService.markLabCompleted(userId, selectedLabId, result.score);
+      const updated = progressService.markCourseLabCompleted(userId, activeCourseId, selectedLabId, result.score);
       setProgress(updated);
     }
   };
 
-  // Final Exam Completed
+  // Final Exam Completed (strictly isolated per course)
   const handleFinalExamComplete = (result: FinalExamResult) => {
     const userId = currentUser ? currentUser.id : 'guest-student';
     const studentName = currentUser ? currentUser.fullName : progress.studentName;
 
-    // Issue certificate in institution registry
+    // Issue certificate in institution registry tied specifically to the active course
     const cert = certificateService.issueCertificate({
       studentId: currentUser ? currentUser.studentId : 'EA-STD-1001',
       studentName,
-      score: result.percentage
+      score: result.percentage,
+      courseTitle: activeCourse.title,
+      courseId: activeCourse.id
     });
 
     const certResult: FinalExamResult = {
@@ -255,8 +267,16 @@ export function App() {
       certificateId: cert.certificateId
     };
 
-    const updated = progressService.recordFinalExam(userId, certResult);
+    const updated = progressService.recordCourseFinalExam(userId, activeCourse.id, certResult);
     setProgress(updated);
+
+    const existingEnr = courseService.getCourseEnrollment(userId, activeCourse.id);
+    if (existingEnr && result.passed) {
+      courseService.updateEnrollmentProgress(userId, activeCourse.id, {
+        finalExamScore: result.percentage,
+        certificateId: cert.certificateId
+      });
+    }
   };
 
   // Auth Handlers
@@ -284,29 +304,30 @@ export function App() {
     }));
   };
 
-  // Course Selector Handler
+  // Course Selector Handler (enforces access boundaries and isolates course context)
   const handleSelectCourse = (courseId: string, startLesson: boolean = false) => {
     const userId = currentUser ? currentUser.id : 'guest-student';
     const course = courseService.getCourseById(courseId);
 
-    if (course && course.accessType === 'paid') {
-      const hasAccess = paymentService.hasCourseAccess(userId, course.id, course.accessType);
-      if (!hasAccess) {
-        setCheckoutCourse(course);
-        return;
-      }
+    const hasAccess = course ? paymentService.hasCourseAccess(userId, course.id, course.accessType) : true;
+
+    if (course && course.accessType === 'paid' && !hasAccess) {
+      setCheckoutCourse(course);
+      return;
     }
 
-    // Auto-enroll if not already enrolled
-    if (course && !courseService.isStudentEnrolled(userId, course.id)) {
+    // Only auto-enroll if course is accessible (free or explicitly granted/purchased)
+    if (course && hasAccess && !courseService.isStudentEnrolled(userId, course.id)) {
       courseService.enrollStudent(userId, course.id);
     }
 
+    const courseState = progressService.getCourseState(userId, courseId);
     setActiveCourseId(courseId);
-    setSelectedModuleId(1);
+    setSelectedModuleId(courseState.currentModuleId || 1);
+
     if (courseId === 'course-cyber-net-02') {
       setCurrentView('videos');
-    } else if (startLesson) {
+    } else if (startLesson || !hasAccess) {
       setCurrentView('module');
     } else {
       setCurrentView('dashboard');
@@ -314,8 +335,10 @@ export function App() {
   };
 
   const handlePaymentSuccess = (payment: PaymentRecord) => {
+    const userId = currentUser ? currentUser.id : 'guest-student';
+    const courseState = progressService.getCourseState(userId, payment.courseId);
     setActiveCourseId(payment.courseId);
-    setSelectedModuleId(1);
+    setSelectedModuleId(courseState.currentModuleId || 1);
     if (payment.courseId === 'course-cyber-net-02') {
       setCurrentView('videos');
     } else {
@@ -323,7 +346,9 @@ export function App() {
     }
   };
 
+  const activeUserId = currentUser ? currentUser.id : 'guest-student';
   const activeCourse = courseService.getCourseById(activeCourseId) || courseService.getAllCourses()[0];
+  const activeCourseState = progressService.getCourseState(activeUserId, activeCourse.id);
 
   // Dynamic Course Modules Resolver
   const currentCourseModules: Module[] = useMemo(() => {
@@ -342,22 +367,18 @@ export function App() {
   const currentTitle = (() => {
     if (currentView === 'dashboard') return 'Overview & Analytics';
     if (currentView === 'catalog') return 'Course Discovery Catalog';
-    if (currentView === 'videos') return 'Interactive Video Studio (Google Drive)';
-    if (currentView === 'resources') return 'Curated Resource Library';
+    if (currentView === 'videos') return `${activeCourse.title.split('–')[0].trim()} — Video Studio`;
+    if (currentView === 'resources') return `${activeCourse.title.split('–')[0].trim()} — Resource Library`;
     if (currentView === 'simulator') return 'Network Simulation Workspace';
     if (currentView === 'module') return activeModule ? activeModule.title : `Module ${selectedModuleId}`;
     if (currentView === 'lab') return getLabById(selectedLabId)?.title || `Lab ${selectedLabId}`;
-    if (currentView === 'exam') return 'Comprehensive Final Assessment';
+    if (currentView === 'exam') return `${activeCourse.title.split('–')[0].trim()} — Final Assessment`;
     if (currentView === 'verify') return 'Official Credential Registry';
     if (currentView === 'admin') return 'Staff & Institutional Management';
     return activeCourse ? activeCourse.title : 'Elohim Academy Learning Platform';
   })();
 
-  const totalCourseItems = currentCourseModules.length + allLabs.length + 1;
-  const completedModulesCount = Object.values(progress.moduleProgress).filter(m => m.quizPassed).length;
-  const completedLabsCount = Object.values(progress.labProgress).filter(l => l.completed).length;
-  const totalCompleted = completedModulesCount + completedLabsCount + (progress.finalExam?.passed ? 1 : 0);
-  const overallPercentage = Math.round((totalCompleted / Math.max(1, totalCourseItems)) * 100);
+  const overallPercentage = courseService.getCourseIsolatedProgress(activeUserId, activeCourse.id, progress).percentage;
 
   return (
     <div className="flex h-screen bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans transition-colors relative">
@@ -448,24 +469,12 @@ export function App() {
 
           {currentView === 'videos' && (
             <div className="flex-1 overflow-y-auto">
-              {activeCourse && activeCourse.accessType === 'paid' ? (
-                <CourseAccessGuard
-                  course={activeCourse}
-                  currentUser={currentUser}
-                  onOpenCheckout={(c) => setCheckoutCourse(c)}
-                  onOpenAuth={() => setShowAuthModal(true)}
-                >
-                  <VideoLearningView
-                    currentUser={currentUser}
-                    course={activeCourse}
-                    onNavigateToModule={(moduleId) => {
-                      setSelectedModuleId(moduleId);
-                      setCurrentView('module');
-                    }}
-                    onBackToCourse={() => setCurrentView('module')}
-                  />
-                </CourseAccessGuard>
-              ) : (
+              <CourseAccessGuard
+                course={activeCourse}
+                currentUser={currentUser}
+                onOpenCheckout={(c) => setCheckoutCourse(c)}
+                onOpenAuth={() => setShowAuthModal(true)}
+              >
                 <VideoLearningView
                   currentUser={currentUser}
                   course={activeCourse}
@@ -475,13 +484,20 @@ export function App() {
                   }}
                   onBackToCourse={() => setCurrentView('module')}
                 />
-              )}
+              </CourseAccessGuard>
             </div>
           )}
 
           {currentView === 'resources' && (
             <div className="flex-1 overflow-y-auto">
-              <ResourceLibraryView />
+              <CourseAccessGuard
+                course={activeCourse}
+                currentUser={currentUser}
+                onOpenCheckout={(c) => setCheckoutCourse(c)}
+                onOpenAuth={() => setShowAuthModal(true)}
+              >
+                <ResourceLibraryView course={activeCourse} />
+              </CourseAccessGuard>
             </div>
           )}
 
@@ -498,6 +514,7 @@ export function App() {
             <div className="flex-1 overflow-y-auto">
               <AdminDashboard 
                 currentUser={currentUser}
+                onOpenCourse={(courseId) => handleSelectCourse(courseId, true)}
                 onLoginAsAdmin={(user) => {
                   setCurrentUser(user);
                   try {
@@ -514,55 +531,76 @@ export function App() {
           )}
 
           {currentView === 'module' && (
-            activeCourse.id !== 'course-net-01' && currentCourseModules.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center p-8 bg-slate-900/40">
-                <div className="max-w-md p-6 bg-slate-900 border border-slate-800 rounded-2xl text-center space-y-3 shadow-xl">
-                  <div className="w-12 h-12 mx-auto rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold">
-                    EA
+            <CourseAccessGuard
+              course={activeCourse}
+              currentUser={currentUser}
+              onOpenCheckout={(c) => setCheckoutCourse(c)}
+              onOpenAuth={() => setShowAuthModal(true)}
+            >
+              {activeCourse.id !== 'course-net-01' && currentCourseModules.length === 0 ? (
+                <div className="flex-1 flex items-center justify-center p-8 bg-slate-900/40">
+                  <div className="max-w-md p-6 bg-slate-900 border border-slate-800 rounded-2xl text-center space-y-3 shadow-xl">
+                    <div className="w-12 h-12 mx-auto rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold">
+                      EA
+                    </div>
+                    <h3 className="text-base font-bold text-white">{activeCourse.title}</h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      This course is published and active. The instructor ({activeCourse.instructor?.name || 'Faculty'}) is finalizing the lesson content for release.
+                    </p>
+                    <button
+                      onClick={() => setCurrentView('catalog')}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl transition"
+                    >
+                      Browse Other Courses
+                    </button>
                   </div>
-                  <h3 className="text-base font-bold text-white">{activeCourse.title}</h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    This course is published and active. The instructor ({activeCourse.instructor?.name || 'Faculty'}) is finalizing the lesson content for release.
-                  </p>
-                  <button
-                    onClick={() => setCurrentView('catalog')}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl transition"
-                  >
-                    Browse Other Courses
-                  </button>
                 </div>
-              </div>
-            ) : (
-              <ModuleReader
-                module={activeModule}
-                completedLessons={progress.moduleProgress[activeModule.id]?.completedLessons || []}
-                quizPassed={progress.moduleProgress[activeModule.id]?.quizPassed || false}
-                onCompleteLesson={handleCompleteLesson}
-                onPassQuiz={handlePassModuleQuiz}
-                onOpenLab={(labId) => {
-                  setSelectedLabId(labId);
-                  setLabEvaluationResult(null);
-                  setCurrentView('lab');
-                }}
-              />
-            )
+              ) : (
+                <ModuleReader
+                  module={activeModule}
+                  completedLessons={activeCourseState.moduleProgress[activeModule.id]?.completedLessons || []}
+                  quizPassed={activeCourseState.moduleProgress[activeModule.id]?.quizPassed || false}
+                  onCompleteLesson={handleCompleteLesson}
+                  onPassQuiz={handlePassModuleQuiz}
+                  onOpenLab={(labId) => {
+                    setSelectedLabId(labId);
+                    setLabEvaluationResult(null);
+                    setCurrentView('lab');
+                  }}
+                />
+              )}
+            </CourseAccessGuard>
           )}
 
           {currentView === 'simulator' && (
-            <SimulatorWorkspace
-              topology={topology}
-              onUpdateTopology={setTopology}
-            />
+            <CourseAccessGuard
+              course={activeCourse}
+              currentUser={currentUser}
+              onOpenCheckout={(c) => setCheckoutCourse(c)}
+              onOpenAuth={() => setShowAuthModal(true)}
+            >
+              <SimulatorWorkspace
+                topology={topology}
+                onUpdateTopology={setTopology}
+              />
+            </CourseAccessGuard>
           )}
 
           {currentView === 'lab' && (
-            <TryHackMeLabExperience
-              lab={activeLab}
-              topology={topology}
-              onUpdateTopology={setTopology}
-              evaluationResult={labEvaluationResult}
-              onRunLabValidation={handleRunLabValidation}
-            />
+            <CourseAccessGuard
+              course={activeCourse}
+              currentUser={currentUser}
+              onOpenCheckout={(c) => setCheckoutCourse(c)}
+              onOpenAuth={() => setShowAuthModal(true)}
+            >
+              <TryHackMeLabExperience
+                lab={activeLab}
+                topology={topology}
+                onUpdateTopology={setTopology}
+                evaluationResult={labEvaluationResult}
+                onRunLabValidation={handleRunLabValidation}
+              />
+            </CourseAccessGuard>
           )}
         </div>
       </div>
@@ -608,20 +646,34 @@ export function App() {
 
       {/* Final Exam Modal */}
       {showFinalExamModal && (
-        <FinalExamModal
-          studentName={currentUser ? currentUser.fullName : progress.studentName}
-          onComplete={(result) => {
-            handleFinalExamComplete(result);
+        <CourseAccessGuard
+          course={activeCourse}
+          currentUser={currentUser}
+          onOpenCheckout={(c) => {
+            setShowFinalExamModal(false);
+            setCheckoutCourse(c);
           }}
-          onClose={() => setShowFinalExamModal(false)}
-        />
+          onOpenAuth={() => setShowAuthModal(true)}
+        >
+          <FinalExamModal
+            studentName={currentUser ? currentUser.fullName : progress.studentName}
+            course={activeCourse}
+            onComplete={(result) => {
+              handleFinalExamComplete(result);
+            }}
+            onClose={() => setShowFinalExamModal(false)}
+          />
+        </CourseAccessGuard>
       )}
 
       {/* Certificate Modal */}
-      {showCertificateModal && progress.finalExam && (
+      {showCertificateModal && activeCourseState.finalExam && (
         <CertificateModal
-          result={progress.finalExam}
+          result={activeCourseState.finalExam}
           studentId={currentUser ? currentUser.studentId : 'EA-STD-1001'}
+          courseId={activeCourse.id}
+          courseTitle={activeCourse.title}
+          courseDescription={activeCourse.subtitle}
           onClose={() => setShowCertificateModal(false)}
           onOpenVerify={(certId) => {
             setVerifyCertId(certId);
