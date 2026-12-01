@@ -51,9 +51,17 @@ function runGdriveCli(cliArgs, retries = 4) {
       return out.trim();
     } catch (err) {
       const msg = String(err.stderr || err.stdout || err.message || '');
-      if (msg.includes('RATE_LIMIT_EXCEEDED') && attempt < retries) {
-        const waitMs = 20000 * (attempt + 1);
-        console.warn(`  [Rate limit] Waiting ${waitMs / 1000}s before retrying gdrive...`);
+      const isTransient =
+        msg.includes('RATE_LIMIT_EXCEEDED') ||
+        msg.includes('response code 502') ||
+        msg.includes('response code 503') ||
+        msg.includes('response code 500') ||
+        msg.includes('response code 504') ||
+        msg.includes('timeout') ||
+        msg.includes('ECONNRESET');
+      if (isTransient && attempt < retries) {
+        const waitMs = 15000 * (attempt + 1);
+        console.warn(`  [Transient Drive error / retry ${attempt + 1}] Waiting ${waitMs / 1000}s...`);
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
         continue;
       }
