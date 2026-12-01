@@ -229,6 +229,15 @@ export const InteractiveDiagram: React.FC<InteractiveDiagramProps> = ({ spec }) 
   }
 
   if (spec.type === 'subnet-calculator') {
+    const octets = calcIp.split('.').map(n => Math.max(0, Math.min(255, parseInt(n, 10) || 0)));
+    while (octets.length < 4) octets.push(0);
+    const ipInt = (((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0);
+    const maskInt = calcCidr === 0 ? 0 : ((0xffffffff << (32 - calcCidr)) >>> 0);
+    const netInt = (ipInt & maskInt) >>> 0;
+    const bcastInt = (netInt | (~maskInt >>> 0)) >>> 0;
+    const toDotted = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+    const usableHosts = calcCidr >= 31 ? 0 : Math.pow(2, 32 - calcCidr) - 2;
+
     return (
       <div className="my-6 p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs shadow-lg">
         <div className="flex items-center gap-2 mb-2 text-cyan-400 font-semibold text-sm">
@@ -263,21 +272,19 @@ export const InteractiveDiagram: React.FC<InteractiveDiagramProps> = ({ spec }) 
         <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-xs space-y-1.5">
           <div className="flex justify-between">
             <span className="text-slate-500">Subnet Mask:</span>
-            <span className="text-cyan-300">
-              {calcCidr === 24 ? '255.255.255.0' : calcCidr === 16 ? '255.255.0.0' : calcCidr === 8 ? '255.0.0.0' : `/${calcCidr}`}
-            </span>
+            <span className="text-cyan-300">{toDotted(maskInt)} (/{calcCidr})</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">Calculated Network ID:</span>
-            <span className="text-emerald-400">
-              {calcCidr === 24 ? `${calcIp.split('.').slice(0, 3).join('.')}.0` : `${calcIp.split('.')[0]}.0.0.0`}
-            </span>
+            <span className="text-slate-500">Network ID:</span>
+            <span className="text-emerald-400">{toDotted(netInt)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">Total Available Host IPs:</span>
-            <span className="text-slate-200">
-              {Math.pow(2, 32 - calcCidr) - 2} usable hosts
-            </span>
+            <span className="text-slate-500">Broadcast Address:</span>
+            <span className="text-amber-300">{toDotted(bcastInt)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-500">Total Usable Host IPs:</span>
+            <span className="text-slate-200">{usableHosts.toLocaleString()} hosts</span>
           </div>
         </div>
       </div>

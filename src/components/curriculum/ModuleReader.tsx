@@ -3,6 +3,8 @@ import type { Module, Lesson } from '../../types/curriculum';
 import { InteractiveDiagram } from './InteractiveDiagram';
 import { InlineKnowledgeCheck } from './InlineKnowledgeCheck';
 import { ModuleQuizModal } from './ModuleQuizModal';
+import { FlashcardDeck } from './FlashcardDeck';
+import { InteractiveVisualModels } from './InteractiveVisualModels';
 import {
   CheckCircle2,
   ChevronRight,
@@ -15,7 +17,14 @@ import {
   Video,
   FileText,
   ExternalLink,
-  Download
+  Download,
+  BookOpen,
+  Layers,
+  Repeat,
+  Bookmark,
+  Copy,
+  Check,
+  StickyNote
 } from 'lucide-react';
 
 interface ModuleReaderProps {
@@ -33,12 +42,23 @@ function renderFormattedMarkdown(text: string) {
   const sections = text.split('\n\n');
 
   return sections.map((sec, secIdx) => {
-    // Header Level 3 (###)
+    // Header Level 3 (###) optionally followed immediately by list/body lines
     if (sec.startsWith('### ')) {
+      const [headingLine, ...restLines] = sec.split('\n');
+      const headingText = headingLine.replace(/^###\s+/, '');
+      if (restLines.length === 0) {
+        return (
+          <h3 key={secIdx} className="text-base font-bold text-cyan-300 pt-3 pb-1">
+            {headingText}
+          </h3>
+        );
+      }
+      const restText = restLines.join('\n').trim();
       return (
-        <h3 key={secIdx} className="text-base font-bold text-cyan-300 pt-3 pb-1">
-          {sec.replace(/^###\s+/, '')}
-        </h3>
+        <div key={secIdx} className="space-y-2 pt-2">
+          <h3 className="text-base font-bold text-cyan-300">{headingText}</h3>
+          {renderFormattedMarkdown(restText)}
+        </div>
       );
     }
 
@@ -46,9 +66,22 @@ function renderFormattedMarkdown(text: string) {
     if (sec.startsWith('```')) {
       const codeContent = sec.replace(/```[a-z]*\n?/g, '').trim();
       return (
-        <pre key={secIdx} className="bg-slate-900/90 p-4 rounded-xl border border-slate-800 text-xs font-mono text-cyan-300 overflow-x-auto my-3 leading-relaxed shadow-inner">
-          {codeContent}
-        </pre>
+        <div key={secIdx} className="relative group my-3">
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(codeContent).catch(() => {});
+            }}
+            className="absolute top-2.5 right-2.5 px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-mono inline-flex items-center gap-1 opacity-80 hover:opacity-100 transition"
+            title="Copy code / command"
+          >
+            <Copy className="w-3 h-3" />
+            <span>Copy</span>
+          </button>
+          <pre className="bg-slate-900/90 p-4 pr-16 rounded-xl border border-slate-800 text-xs font-mono text-cyan-300 overflow-x-auto leading-relaxed shadow-inner">
+            {codeContent}
+          </pre>
+        </div>
       );
     }
 
@@ -135,14 +168,63 @@ export const ModuleReader: React.FC<ModuleReaderProps> = ({
 }) => {
   const [selectedLessonIndex, setSelectedLessonIndex] = useState<number | null>(null);
   const [showQuizModal, setShowQuizModal] = useState<boolean>(false);
+  const [learningTab, setLearningTab] = useState<'notes' | 'flashcards' | 'models' | 'practice' | 'resources'>('notes');
+  const [personalNote, setPersonalNote] = useState<string>('');
+  const [noteSavedFeedback, setNoteSavedFeedback] = useState<boolean>(false);
+  const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
 
   // Crucial: Reset to null when module changes so lessons render properly
   useEffect(() => {
     setSelectedLessonIndex(null);
+    setLearningTab('notes');
   }, [module.id]);
 
   const currentLesson: Lesson | null =
     selectedLessonIndex !== null ? module.lessons[selectedLessonIndex] : null;
+
+  useEffect(() => {
+    if (!currentLesson) return;
+    setLearningTab('notes');
+    setNoteSavedFeedback(false);
+    try {
+      setPersonalNote(localStorage.getItem(`elohim_lesson_note_${currentLesson.id}`) || '');
+      const bmRaw = localStorage.getItem('elohim_bookmarked_lessons_v1');
+      const bmList: string[] = bmRaw ? JSON.parse(bmRaw) : [];
+      setIsBookmarked(bmList.includes(currentLesson.id));
+    } catch {
+      setPersonalNote('');
+      setIsBookmarked(false);
+    }
+  }, [currentLesson?.id]);
+
+  const handleSavePersonalNote = () => {
+    if (!currentLesson) return;
+    try {
+      localStorage.setItem(`elohim_lesson_note_${currentLesson.id}`, personalNote);
+      setNoteSavedFeedback(true);
+      setTimeout(() => setNoteSavedFeedback(false), 2000);
+    } catch {}
+  };
+
+  const handleToggleBookmark = () => {
+    if (!currentLesson) return;
+    try {
+      const bmRaw = localStorage.getItem('elohim_bookmarked_lessons_v1');
+      const bmList: string[] = bmRaw ? JSON.parse(bmRaw) : [];
+      const next = bmList.includes(currentLesson.id)
+        ? bmList.filter(id => id !== currentLesson.id)
+        : [...bmList, currentLesson.id];
+      localStorage.setItem('elohim_bookmarked_lessons_v1', JSON.stringify(next));
+      setIsBookmarked(next.includes(currentLesson.id));
+    } catch {}
+  };
+
+  const detectedDomain: 'networking' | 'cybersecurity' | 'programming' = (() => {
+    const t = `${module.title} ${module.category}`.toLowerCase();
+    if (t.includes('python') || t.includes('program') || t.includes('code') || t.includes('script')) return 'programming';
+    if (t.includes('cyber') || t.includes('hack') || t.includes('owasp') || t.includes('security') || t.includes('xss') || t.includes('sql') || t.includes('exploit')) return 'cybersecurity';
+    return 'networking';
+  })();
 
   const handleNext = () => {
     if (selectedLessonIndex !== null && selectedLessonIndex < module.lessons.length - 1) {
@@ -297,19 +379,47 @@ export const ModuleReader: React.FC<ModuleReaderProps> = ({
           /* Focused Individual Lesson Reader */
           currentLesson && (
             <div className="space-y-8 animate-fadeIn">
-              {/* Back to Module Navigation */}
-              <button
-                onClick={() => setSelectedLessonIndex(null)}
-                className="flex items-center gap-1.5 text-xs font-medium text-cyan-400 hover:text-cyan-300 transition"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Back to Module Overview</span>
-              </button>
+              {/* Back to Module + Actions Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  onClick={() => setSelectedLessonIndex(null)}
+                  className="flex items-center gap-1.5 text-xs font-medium text-cyan-400 hover:text-cyan-300 transition"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Back to Module Overview</span>
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleToggleBookmark}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                      isBookmarked
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                        : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    <Bookmark className="w-3.5 h-3.5" />
+                    <span>{isBookmarked ? 'Bookmarked' : 'Bookmark'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => onCompleteLesson(currentLesson.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                      completedLessons.includes(currentLesson.id)
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                        : 'bg-cyan-600 hover:bg-cyan-500 text-white border-cyan-500'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{completedLessons.includes(currentLesson.id) ? 'Lesson Completed' : 'Mark Complete'}</span>
+                  </button>
+                </div>
+              </div>
 
               {/* Lesson Title */}
               <div>
                 <div className="text-xs font-mono text-cyan-400 font-semibold mb-1">
-                  Lesson {selectedLessonIndex + 1} of {module.lessons.length}
+                  Lesson {selectedLessonIndex + 1} of {module.lessons.length} • {currentLesson.durationMinutes} mins
                 </div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">
                   {currentLesson.title}
@@ -375,75 +485,180 @@ export const ModuleReader: React.FC<ModuleReaderProps> = ({
                 );
               })()}
 
-              {/* Lesson Body Content */}
-              <div className="prose prose-invert prose-slate max-w-none text-slate-200 text-sm leading-relaxed space-y-4">
-                {renderFormattedMarkdown(currentLesson.content)}
-              </div>
-
-              {/* Lesson Resources & Study Attachments */}
-              {currentLesson.resources && currentLesson.resources.length > 0 && (
-                <div className="p-5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-3">
-                  <div className="text-xs font-bold text-blue-400 uppercase tracking-wider flex items-center gap-2">
-                    <FileText className="w-4 h-4" />
-                    <span>Lesson Study Files & Downloads ({currentLesson.resources.length})</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {currentLesson.resources.map((res) => (
-                      <a
-                        key={res.id}
-                        href={res.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-blue-500/40 flex items-center justify-between transition group"
+              {/* Supporting Learning Panel — Progressive Disclosure Tabs */}
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/50 overflow-hidden">
+                <div className="flex flex-wrap items-center gap-1 p-2 bg-slate-950/90 border-b border-slate-800">
+                  {[
+                    { id: 'notes' as const, label: 'Structured Notes', icon: BookOpen },
+                    { id: 'flashcards' as const, label: 'Flashcards', icon: Repeat },
+                    { id: 'models' as const, label: 'Visual Models', icon: Layers },
+                    { id: 'practice' as const, label: 'Practice & Quiz', icon: Award },
+                    { id: 'resources' as const, label: `Resources (${currentLesson.resources?.length || 0})`, icon: FileText }
+                  ].map((tab) => {
+                    const Icon = tab.icon;
+                    const active = learningTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setLearningTab(tab.id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                          active
+                            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                            : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                        }`}
                       >
-                        <div className="min-w-0 pr-2">
-                          <div className="text-xs font-semibold text-slate-200 group-hover:text-blue-300 truncate">
-                            {res.title}
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="p-5 sm:p-6">
+                  {/* TAB 1: STRUCTURED NOTES & PERSONAL STUDY NOTES */}
+                  {learningTab === 'notes' && (
+                    <div className="space-y-6">
+                      <div className="prose prose-invert prose-slate max-w-none text-slate-200 text-sm leading-relaxed space-y-4">
+                        {renderFormattedMarkdown(currentLesson.content)}
+                      </div>
+
+                      {currentLesson.keyTakeaways && currentLesson.keyTakeaways.length > 0 && (
+                        <div className="p-5 rounded-xl bg-slate-950/80 border border-slate-800">
+                          <div className="text-xs font-bold text-cyan-400 uppercase tracking-wider mb-2">
+                            Key Concept Takeaways
                           </div>
-                          <div className="text-[10px] text-slate-500 uppercase font-mono">
-                            {res.type} {res.fileSize ? `• ${res.fileSize}` : ''}
-                          </div>
+                          <ul className="space-y-1.5 text-xs text-slate-300">
+                            {currentLesson.keyTakeaways.map((takeaway, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                                <span>{takeaway}</span>
+                              </li>
+                            ))}
+                          </ul>
                         </div>
-                        {res.isDownloadable ? (
-                          <Download className="w-4 h-4 text-blue-400 shrink-0" />
-                        ) : (
-                          <ExternalLink className="w-4 h-4 text-slate-400 shrink-0" />
+                      )}
+
+                      <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-slate-200 flex items-center gap-1.5">
+                            <StickyNote className="w-3.5 h-3.5 text-amber-400" />
+                            <span>My Personal Study Notes</span>
+                          </span>
+                          {noteSavedFeedback && (
+                            <span className="text-emerald-400 text-[11px] font-semibold inline-flex items-center gap-1">
+                              <Check className="w-3 h-3" /> Saved
+                            </span>
+                          )}
+                        </div>
+                        <textarea
+                          rows={3}
+                          value={personalNote}
+                          onChange={(e) => setPersonalNote(e.target.value)}
+                          placeholder="Write your own summary notes, commands, or troubleshooting reminders for this lesson..."
+                          className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                        />
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={handleSavePersonalNote}
+                            className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-semibold transition"
+                          >
+                            Save Personal Notes
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 2: INTERACTIVE FLASHCARDS */}
+                  {learningTab === 'flashcards' && (
+                    <FlashcardDeck initialDomain={detectedDomain} />
+                  )}
+
+                  {/* TAB 3: INTERACTIVE VISUAL MODELS */}
+                  {learningTab === 'models' && (
+                    <div className="space-y-4">
+                      {currentLesson.diagram && (
+                        <InteractiveDiagram spec={currentLesson.diagram} />
+                      )}
+                      <InteractiveVisualModels defaultDomain={detectedDomain} />
+                    </div>
+                  )}
+
+                  {/* TAB 4: PRACTICE ACTIVITIES, KNOWLEDGE CHECK & QUIZ */}
+                  {learningTab === 'practice' && (
+                    <div className="space-y-5">
+                      {currentLesson.knowledgeCheck ? (
+                        <InlineKnowledgeCheck
+                          key={currentLesson.knowledgeCheck.id}
+                          question={currentLesson.knowledgeCheck}
+                        />
+                      ) : (
+                        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400">
+                          Review the module concepts and proceed to the Module Assessment or Practical Lab below.
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowQuizModal(true)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition"
+                        >
+                          <Award className="w-4 h-4" />
+                          <span>{quizPassed ? 'Retake Module Assessment' : 'Launch Module Assessment'}</span>
+                        </button>
+                        {module.associatedLabId && onOpenLab && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenLab(module.associatedLabId!)}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-semibold transition"
+                          >
+                            <FlaskConical className="w-4 h-4" />
+                            <span>Open Associated Practical Lab {module.associatedLabId}</span>
+                          </button>
                         )}
-                      </a>
-                    ))}
-                  </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 5: LESSON STUDY RESOURCES */}
+                  {learningTab === 'resources' && (
+                    currentLesson.resources && currentLesson.resources.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {currentLesson.resources.map((res) => (
+                          <a
+                            key={res.id}
+                            href={res.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-blue-500/40 flex items-center justify-between transition group"
+                          >
+                            <div className="min-w-0 pr-2">
+                              <div className="text-xs font-semibold text-slate-200 group-hover:text-blue-300 truncate">
+                                {res.title}
+                              </div>
+                              <div className="text-[10px] text-slate-500 uppercase font-mono">
+                                {res.type} {res.fileSize ? `• ${res.fileSize}` : ''}
+                              </div>
+                            </div>
+                            {res.isDownloadable ? (
+                              <Download className="w-4 h-4 text-blue-400 shrink-0" />
+                            ) : (
+                              <ExternalLink className="w-4 h-4 text-slate-400 shrink-0" />
+                            )}
+                          </a>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-6 text-center rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400">
+                        No separate downloadable attachments for this lesson. Use Structured Notes, Flashcards, and Visual Models above.
+                      </div>
+                    )
+                  )}
                 </div>
-              )}
-
-              {/* Interactive Diagram if specified */}
-              {currentLesson.diagram && (
-                <InteractiveDiagram spec={currentLesson.diagram} />
-              )}
-
-              {/* Key Takeaways */}
-              {currentLesson.keyTakeaways && currentLesson.keyTakeaways.length > 0 && (
-                <div className="p-5 rounded-xl bg-slate-900/90 border border-slate-800">
-                  <div className="text-xs font-bold text-cyan-400 uppercase tracking-wider mb-2">
-                    Key Concept Takeaways
-                  </div>
-                  <ul className="space-y-1.5 text-xs text-slate-300">
-                    {currentLesson.keyTakeaways.map((takeaway, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
-                        <span>{takeaway}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Inline Knowledge Check Question */}
-              {currentLesson.knowledgeCheck && (
-                <InlineKnowledgeCheck
-                  key={currentLesson.knowledgeCheck.id}
-                  question={currentLesson.knowledgeCheck}
-                />
-              )}
+              </div>
 
               {/* Lesson Bottom Navigation Bar */}
               <div className="flex items-center justify-between pt-6 border-t border-slate-800">

@@ -163,7 +163,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <div className="max-w-3xl relative z-10 space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-semibold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Elohim Academy LMS • Inspired by Cisco NetAcad & Udemy</span>
+            <span>Elohim Academy LMS • Practical Structured Learning</span>
           </div>
           <h1 className="text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
             Welcome back, {currentUser ? currentUser.fullName : progress.studentName}
@@ -531,9 +531,58 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </div>
               )}
             </div>
-          ) : (
-            /* Networking Basics or Custom Course Modules */
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              ) : (
+            /* Networking Basics (Guided 4-Stage Learning Path) or Custom Course Modules */
+            <div className="space-y-6">
+              {activeCourse.id === 'course-net-01' && (
+                <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
+                        Guided 4-Stage Learning Path
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                        Progress sequentially from network fundamentals and OSI/TCP-IP models to IPv4 subnetting, LAN switching, security, and final troubleshooting.
+                      </p>
+                    </div>
+                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                      {netCompletedMods}/17 Modules • {netCompletedLabs}/{allLabs.length} Labs
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {[
+                      { stage: 'Stage 1', title: 'Foundations & Models', range: [1, 5], labHint: 'Labs 1–3' },
+                      { stage: 'Stage 2', title: 'IPv4, Subnetting & Routing', range: [6, 10], labHint: 'Labs 4–7' },
+                      { stage: 'Stage 3', title: 'LAN, Wireless & Services', range: [11, 14], labHint: 'Labs 8–10' },
+                      { stage: 'Stage 4', title: 'Security & Diagnostics', range: [15, 17], labHint: 'Labs 11–13 & Exam' }
+                    ].map((st) => {
+                      const stageMods = allModules.filter((m) => m.id >= st.range[0] && m.id <= st.range[1]);
+                      const passedInStage = stageMods.filter((m) => activeCourseState.moduleProgress[m.id]?.quizPassed).length;
+                      const firstOpen = stageMods.find((m) => !activeCourseState.moduleProgress[m.id]?.quizPassed) || stageMods[0];
+                      return (
+                        <button
+                          key={st.stage}
+                          onClick={() => firstOpen && onOpenModule(firstOpen.id)}
+                          className="text-left p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 transition space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
+                              {st.stage} • Modules {st.range[0]}–{st.range[1]}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                              {passedInStage}/{stageMods.length}
+                            </span>
+                          </div>
+                          <div className="text-xs font-bold text-slate-900 dark:text-white">{st.title}</div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400">{st.labHint}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Modules List */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -546,13 +595,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   </span>
                 </div>
 
-                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                   {(activeCourse.id === 'course-net-01' ? allModules : activeCourse.modules || []).length === 0 ? (
                     <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">
                       Modules for this course are being published by the instructor.
                     </div>
                   ) : (
-                    (activeCourse.id === 'course-net-01' ? allModules : activeCourse.modules || []).slice(0, 6).map((m: any, idx: number) => {
+                    (activeCourse.id === 'course-net-01' ? allModules : activeCourse.modules || []).map((m: any, idx: number) => {
                       const modId = typeof m.id === 'number' ? m.id : idx + 1;
                       const isPassed = activeCourseState.moduleProgress[modId]?.quizPassed;
                       return (
@@ -592,11 +641,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       <FlaskConical className="w-4 h-4 text-purple-400" />
                       <span>Hands-On Practical Labs</span>
                     </h3>
-                    <span className="text-xs text-slate-400">Packet Tracer & Guided Simulators</span>
+                    <span className="text-xs text-slate-400">Guided Network Simulator ({allLabs.length} Labs)</span>
                   </div>
 
-                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                    {allLabs.slice(0, 6).map((l) => {
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {allLabs.map((l) => {
                       const isDone = activeCourseState.labProgress[l.id]?.completed;
                       return (
                         <div
@@ -732,6 +781,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   </div>
                 </div>
               )}
+              </div>
             </div>
           )}
         </div>
