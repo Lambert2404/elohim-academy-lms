@@ -2373,6 +2373,324 @@
       "videoUrl": "https://drive.google.com/file/d/1hcSVMfgSKFROZFps2ENJcv_iCmwTnBYS/preview",
       "fileName": "5. Exploiting More Advanced File Upload Vulnerabilities.mp4",
       "boundAt": "2026-12-01T21:32:21.686Z"
+    },
+    "mega-xbsW1RxT-m6-v6": {
+      "driveFileId": "14JWf1ry7Nvm4LcnYBvh8Y8GGX7R-i1Ey",
+      "videoUrl": "https://drive.google.com/file/d/14JWf1ry7Nvm4LcnYBvh8Y8GGX7R-i1Ey/preview",
+      "fileName": "6. [Security] Fixing File Upload Vulnerabilities.mp4",
+      "boundAt": "2026-12-01T22:05:44.490Z"
+    },
+    "mega-xbsW1RxT-m7-v1": {
+      "driveFileId": "1O99cdWLT4ZLxhudWKY6v2F_WncmIK3dp",
+      "videoUrl": "https://drive.google.com/file/d/1O99cdWLT4ZLxhudWKY6v2F_WncmIK3dp/preview",
+      "fileName": "1. How To Discover  Exploit Basic Code Execution Vulnerabilities To Hack Websites.mp4",
+      "boundAt": "2026-12-01T22:06:17.055Z"
+    },
+    "mega-xbsW1RxT-m7-v2": {
+      "driveFileId": "1uHq7znTDzQKh6HhakcPvzOT3_WSjxYTV",
+      "videoUrl": "https://drive.google.com/file/d/1uHq7znTDzQKh6HhakcPvzOT3_WSjxYTV/preview",
+      "fileName": "2. Exploiting Advanced Code Execution Vulnerabilities.mp4",
+      "boundAt": "2026-12-01T22:06:37.789Z"
+    },
+    "mega-xbsW1RxT-m7-v3": {
+      "driveFileId": "1WSYL8sYNoUnVy-WMas_CmVKWHwOBC1Yt",
+      "videoUrl": "https://drive.google.com/file/d/1WSYL8sYNoUnVy-WMas_CmVKWHwOBC1Yt/preview",
+      "fileName": "3. [Security] - Fixing Code Execution Vulnerabilities.mp4",
+      "boundAt": "2026-12-01T22:06:54.105Z"
+    },
+    "mega-xbsW1RxT-m8-v1": {
+      "driveFileId": "1JChh3wip4rYCTEyqklCtyYho0ErYBFGP",
+      "videoUrl": "https://drive.google.com/file/d/1JChh3wip4rYCTEyqklCtyYho0ErYBFGP/preview",
+      "fileName": "1. What are they And How To Discover  Exploit Them.mp4",
+      "boundAt": "2026-12-01T22:07:21.432Z"
+    },
+    "mega-xbsW1RxT-m8-v2": {
+      "driveFileId": "17LSTEIt71-ylqA3WqylmQhq5IUovVkZn",
+      "videoUrl": "https://drive.google.com/file/d/17LSTEIt71-ylqA3WqylmQhq5IUovVkZn/preview",
+      "fileName": "2. Gaining Shell Access From LFI Vulnerabilities - Method 1.mp4",
+      "boundAt": "2026-12-01T22:07:45.416Z"
+    },
+    "mega-xbsW1RxT-m8-v3": {
+      "driveFileId": "1P2IFhN33eUZOzFFfbSb1Wp-d08JrwzBO",
+      "videoUrl": "https://drive.google.com/file/d/1P2IFhN33eUZOzFFfbSb1Wp-d08JrwzBO/preview",
+      "fileName": "3. Gaining Shell Access From LFI Vulnerabilities - Method 2.mp4",
+      "boundAt": "2026-12-01T22:08:17.450Z"
+    },
+    "mega-xbsW1RxT-m9-v1": {
+      "driveFileId": "1rguF_GhV_k0RIrNkQUM7dS4fhpuO1xf5",
+      "videoUrl": "https://drive.google.com/file/d/1rguF_GhV_k0RIrNkQUM7dS4fhpuO1xf5/preview",
+      "fileName": "1. Remote File Inclusion Vulnerabilities - Configuring PHP Settings.mp4",
+      "boundAt": "2026-12-01T22:08:41.745Z"
+    },
+    "mega-xbsW1RxT-m9-v2": {
+      "driveFileId": "1keNZ-oYVrGOVIJYekPZ12SXj7rawZaab",
+      "videoUrl": "https://drive.google.com/file/d/1keNZ-oYVrGOVIJYekPZ12SXj7rawZaab/preview",
+      "fileName": "2. Remote File Inclusion Vulnerabilities - Discovery  Exploitation.mp4",
+      "boundAt": "2026-12-01T22:08:55.218Z"
+    },
+    "mega-xbsW1RxT-m9-v3": {
+      "driveFileId": "1oyeTC2W12KztCoTSLFQ7u-n2r03b2NZD",
+      "videoUrl": "https://drive.google.com/file/d/1oyeTC2W12KztCoTSLFQ7u-n2r03b2NZD/preview",
+      "fileName": "3. Exploiting Advanced Remote File Inclusion Vulnerabilities To Hack Websites.mp4",
+      "boundAt": "2026-12-01T22:09:08.841Z"
+    },
+    "mega-xbsW1RxT-m9-v4": {
+      "driveFileId": "1oJTLzScUW-bWAIai5UvPR9j8ei5PEjFw",
+      "videoUrl": "https://drive.google.com/file/d/1oJTLzScUW-bWAIai5UvPR9j8ei5PEjFw/preview",
+      "fileName": "4. [Security] Fixing File Inclusion Vulnerabilities.mp4",
+      "boundAt": "2026-12-01T22:09:27.643Z"
+    },
+    "mega-xbsW1RxT-m10-v1": {
+      "driveFileId": "1NX8nq90jhfS6JR__9Z0bbnai5oc_i61h",
+      "videoUrl": "https://drive.google.com/file/d/1NX8nq90jhfS6JR__9Z0bbnai5oc_i61h/preview",
+      "fileName": "1. What is SQL.mp4",
+      "boundAt": "2026-12-01T22:09:55.835Z"
+    },
+    "mega-xbsW1RxT-m10-v2": {
+      "driveFileId": "1C-iySBNJleVc_OTqhIUNVfjydfKOoyXa",
+      "videoUrl": "https://drive.google.com/file/d/1C-iySBNJleVc_OTqhIUNVfjydfKOoyXa/preview",
+      "fileName": "2. Dangers of SQL Injections.mp4",
+      "boundAt": "2026-12-01T22:10:15.303Z"
+    },
+    "mega-xbsW1RxT-m11-v1": {
+      "driveFileId": "1B2Yl6HP6ljF0SE8v3VryTBdttVN-rj_O",
+      "videoUrl": "https://drive.google.com/file/d/1B2Yl6HP6ljF0SE8v3VryTBdttVN-rj_O/preview",
+      "fileName": "1. Discovering SQL Injections In POST.mp4",
+      "boundAt": "2026-12-01T22:10:58.748Z"
+    },
+    "mega-xbsW1RxT-m11-v2": {
+      "driveFileId": "1vWM0voTojHA__FxFOBPJBWlYD53nn6oX",
+      "videoUrl": "https://drive.google.com/file/d/1vWM0voTojHA__FxFOBPJBWlYD53nn6oX/preview",
+      "fileName": "2. Bypassing Logins Using SQL Injection Vulnerability.mp4",
+      "boundAt": "2026-12-01T22:11:17.333Z"
+    },
+    "mega-xbsW1RxT-m11-v3": {
+      "driveFileId": "1jY-NaxWcjEO5q8sjZB3u_0af0sIeCCCd",
+      "videoUrl": "https://drive.google.com/file/d/1jY-NaxWcjEO5q8sjZB3u_0af0sIeCCCd/preview",
+      "fileName": "3. Bypassing More Secure Logins Using SQL Injections.mp4",
+      "boundAt": "2026-12-01T22:11:39.393Z"
+    },
+    "mega-xbsW1RxT-m11-v4": {
+      "driveFileId": "1DUqcISmwTl3QeyXa_M0eLvapCNoTYjVp",
+      "videoUrl": "https://drive.google.com/file/d/1DUqcISmwTl3QeyXa_M0eLvapCNoTYjVp/preview",
+      "fileName": "4. [Security] Preventing SQL Injections In Login Pages.mp4",
+      "boundAt": "2026-12-01T22:12:05.582Z"
+    },
+    "mega-xbsW1RxT-m12-v1": {
+      "driveFileId": "1MA4LcWMdFP05vN2GfUV9vNmlMEKhVHNo",
+      "videoUrl": "https://drive.google.com/file/d/1MA4LcWMdFP05vN2GfUV9vNmlMEKhVHNo/preview",
+      "fileName": "1. Discovering SQL Injections in GET.mp4",
+      "boundAt": "2026-12-01T22:12:38.946Z"
+    },
+    "mega-xbsW1RxT-m12-v2": {
+      "driveFileId": "1budctBbeA3cLRKf6R_qXfS5ahZF6Rc1N",
+      "videoUrl": "https://drive.google.com/file/d/1budctBbeA3cLRKf6R_qXfS5ahZF6Rc1N/preview",
+      "fileName": "2. Reading Database Information.mp4",
+      "boundAt": "2026-12-01T22:12:54.101Z"
+    },
+    "mega-xbsW1RxT-m12-v3": {
+      "driveFileId": "1oIJIn2AS4PsJJ0gHd2JDyFwiuvn0wmw1",
+      "videoUrl": "https://drive.google.com/file/d/1oIJIn2AS4PsJJ0gHd2JDyFwiuvn0wmw1/preview",
+      "fileName": "3. Finding Database Tables.mp4",
+      "boundAt": "2026-12-01T22:13:07.634Z"
+    },
+    "mega-xbsW1RxT-m12-v4": {
+      "driveFileId": "1Hs8ga4fXJ0F6W06j1ccBIiopwjVPViGy",
+      "videoUrl": "https://drive.google.com/file/d/1Hs8ga4fXJ0F6W06j1ccBIiopwjVPViGy/preview",
+      "fileName": "4. Extracting Sensitive Data Such As Passwords.mp4",
+      "boundAt": "2026-12-01T22:13:29.511Z"
+    },
+    "mega-xbsW1RxT-m13-v1": {
+      "driveFileId": "10UYNMjDvvLRwOatx44CcAywI7qtl7F5c",
+      "videoUrl": "https://drive.google.com/file/d/10UYNMjDvvLRwOatx44CcAywI7qtl7F5c/preview",
+      "fileName": "1. Discovering  Exploiting Blind SQL Injections.mp4",
+      "boundAt": "2026-12-01T22:14:04.263Z"
+    },
+    "mega-xbsW1RxT-m13-v2": {
+      "driveFileId": "1qCsftPB56al1ohoCca3YGgTu_FduwXGY",
+      "videoUrl": "https://drive.google.com/file/d/1qCsftPB56al1ohoCca3YGgTu_FduwXGY/preview",
+      "fileName": "2. Discovering Complex SQL Injection Vulnerabilities.mp4",
+      "boundAt": "2026-12-01T22:14:29.784Z"
+    },
+    "mega-xbsW1RxT-m13-v3": {
+      "driveFileId": "1xlPgOisBBJRTuJ6Yi5ye5UppD7iK3Np4",
+      "videoUrl": "https://drive.google.com/file/d/1xlPgOisBBJRTuJ6Yi5ye5UppD7iK3Np4/preview",
+      "fileName": "3. Exploiting an advanced SQL Injection Vulnerability to Extract Passwords.mp4",
+      "boundAt": "2026-12-01T22:14:45.718Z"
+    },
+    "mega-xbsW1RxT-m13-v4": {
+      "driveFileId": "1eqbbKVg3fvOdHGqiCBm9X4ZOpXxGz5XN",
+      "videoUrl": "https://drive.google.com/file/d/1eqbbKVg3fvOdHGqiCBm9X4ZOpXxGz5XN/preview",
+      "fileName": "4. Bypassing Filters.mp4",
+      "boundAt": "2026-12-01T22:14:59.162Z"
+    },
+    "mega-xbsW1RxT-m13-v5": {
+      "driveFileId": "1M7Q1LryXBc8vavcVgS8JHURbP8WKDvFl",
+      "videoUrl": "https://drive.google.com/file/d/1M7Q1LryXBc8vavcVgS8JHURbP8WKDvFl/preview",
+      "fileName": "5. Bypassing Security  Accessing All Records.mp4",
+      "boundAt": "2026-12-01T22:16:29.319Z"
+    },
+    "mega-xbsW1RxT-m13-v6": {
+      "driveFileId": "11BIX8dwSDj9LvOB6wVwlruYeFALvd6kR",
+      "videoUrl": "https://drive.google.com/file/d/11BIX8dwSDj9LvOB6wVwlruYeFALvd6kR/preview",
+      "fileName": "6. [Security] Quick Fix To Prevent SQL Injections.mp4",
+      "boundAt": "2026-12-01T22:16:48.084Z"
+    },
+    "mega-xbsW1RxT-m13-v7": {
+      "driveFileId": "1tv7o-FpcN829LXZQ7fJcAhgaaxyU8cJN",
+      "videoUrl": "https://drive.google.com/file/d/1tv7o-FpcN829LXZQ7fJcAhgaaxyU8cJN/preview",
+      "fileName": "7. Reading  Writing Files On The Server Using SQL Injections.mp4",
+      "boundAt": "2026-12-01T22:17:05.759Z"
+    },
+    "mega-xbsW1RxT-m13-v8": {
+      "driveFileId": "1koXYaF5zXiZ0YBXyMSDeSA9LaTQCXtsi",
+      "videoUrl": "https://drive.google.com/file/d/1koXYaF5zXiZ0YBXyMSDeSA9LaTQCXtsi/preview",
+      "fileName": "8. Getting A Shell  Controlling The Target Server Using an SQL Injection.mp4",
+      "boundAt": "2026-12-01T22:17:22.845Z"
+    },
+    "mega-xbsW1RxT-m13-v9": {
+      "driveFileId": "1qspRy70KlHEZ-8xtBTj0yNmXoQljWhul",
+      "videoUrl": "https://drive.google.com/file/d/1qspRy70KlHEZ-8xtBTj0yNmXoQljWhul/preview",
+      "fileName": "9. Discovering SQL Injections  Extracting Data Using SQLmap.mp4",
+      "boundAt": "2026-12-01T22:17:57.645Z"
+    },
+    "mega-xbsW1RxT-m13-v10": {
+      "driveFileId": "1Wg1B5ffvp20WZ5oPYT3_vJLeajHNoSgq",
+      "videoUrl": "https://drive.google.com/file/d/1Wg1B5ffvp20WZ5oPYT3_vJLeajHNoSgq/preview",
+      "fileName": "10. Getting a Direct SQL Shell using SQLmap.mp4",
+      "boundAt": "2026-12-01T22:18:10.133Z"
+    },
+    "mega-xbsW1RxT-m13-v11": {
+      "driveFileId": "1igeBW6QdACsBKhWdasZZqm2kBRRKNHn3",
+      "videoUrl": "https://drive.google.com/file/d/1igeBW6QdACsBKhWdasZZqm2kBRRKNHn3/preview",
+      "fileName": "11. [Security] - The Right Way To Prevent SQL Injection Vulnerabilites.mp4",
+      "boundAt": "2026-12-01T22:18:22.923Z"
+    },
+    "mega-xbsW1RxT-m14-v1": {
+      "driveFileId": "1tIjOkTCo94X4PzgLdKbSFdUEfEqODlIM",
+      "videoUrl": "https://drive.google.com/file/d/1tIjOkTCo94X4PzgLdKbSFdUEfEqODlIM/preview",
+      "fileName": "1. Introduction - What is XSS or Cross Site Scripting.mp4",
+      "boundAt": "2026-12-01T22:18:48.051Z"
+    },
+    "mega-xbsW1RxT-m14-v2": {
+      "driveFileId": "1qb8FnXGdKuCJZ4e1SQDITw17x6XPHKz1",
+      "videoUrl": "https://drive.google.com/file/d/1qb8FnXGdKuCJZ4e1SQDITw17x6XPHKz1/preview",
+      "fileName": "2. Discovering Basic Reflected XSS.mp4",
+      "boundAt": "2026-12-01T22:18:59.648Z"
+    },
+    "mega-xbsW1RxT-m14-v3": {
+      "driveFileId": "10yELKyMorW6rasOkDBOPYXIw_MqcdQYP",
+      "videoUrl": "https://drive.google.com/file/d/10yELKyMorW6rasOkDBOPYXIw_MqcdQYP/preview",
+      "fileName": "3. Discovering Advanced Reflected XSS.mp4",
+      "boundAt": "2026-12-01T22:19:12.769Z"
+    },
+    "mega-xbsW1RxT-m14-v4": {
+      "driveFileId": "1vLQN_Rpvw8Ty7bPAtJJaLPnzLLIiZiZh",
+      "videoUrl": "https://drive.google.com/file/d/1vLQN_Rpvw8Ty7bPAtJJaLPnzLLIiZiZh/preview",
+      "fileName": "4. Discovering An Even More Advanced Reflected XSS.mp4",
+      "boundAt": "2026-12-01T22:19:29.483Z"
+    },
+    "mega-xbsW1RxT-m14-v5": {
+      "driveFileId": "1ZvaZD7PFmB3Z99GQJpFqdeOoRH_--e-a",
+      "videoUrl": "https://drive.google.com/file/d/1ZvaZD7PFmB3Z99GQJpFqdeOoRH_--e-a/preview",
+      "fileName": "5. Discovering Stored XSS.mp4",
+      "boundAt": "2026-12-01T22:19:42.434Z"
+    },
+    "mega-xbsW1RxT-m14-v6": {
+      "driveFileId": "1g3-KL1ugZyySi_36p8LBXyuVBpW0x54H",
+      "videoUrl": "https://drive.google.com/file/d/1g3-KL1ugZyySi_36p8LBXyuVBpW0x54H/preview",
+      "fileName": "6. Discovering Advanced Stored XSS.mp4",
+      "boundAt": "2026-12-01T22:19:56.940Z"
+    },
+    "mega-xbsW1RxT-m15-v1": {
+      "driveFileId": "1FYXAUVba3IWkc507nx7wGh6ZkuUy6Yce",
+      "videoUrl": "https://drive.google.com/file/d/1FYXAUVba3IWkc507nx7wGh6ZkuUy6Yce/preview",
+      "fileName": "1. Hooking Victims To BeEF Using Reflected XSS.mp4",
+      "boundAt": "2026-12-01T22:20:27.771Z"
+    },
+    "mega-xbsW1RxT-m15-v2": {
+      "driveFileId": "1Jx2JJ0wxBwlGtIvuK_DUNyQUS8Yw9Dfv",
+      "videoUrl": "https://drive.google.com/file/d/1Jx2JJ0wxBwlGtIvuK_DUNyQUS8Yw9Dfv/preview",
+      "fileName": "2. Hooking Victims To BeEF Using Stored XSS.mp4",
+      "boundAt": "2026-12-01T22:20:41.978Z"
+    },
+    "mega-xbsW1RxT-m15-v3": {
+      "driveFileId": "1QD4ueAq4ueb67zUNp4S4TnxJO9iwGGZ2",
+      "videoUrl": "https://drive.google.com/file/d/1QD4ueAq4ueb67zUNp4S4TnxJO9iwGGZ2/preview",
+      "fileName": "3. Interacting With Hooked Targets.mp4",
+      "boundAt": "2026-12-01T22:20:53.762Z"
+    },
+    "mega-xbsW1RxT-m15-v4": {
+      "driveFileId": "1AG7jUYY0HlpLvmUmm7VBNGdH4HnZ8uzV",
+      "videoUrl": "https://drive.google.com/file/d/1AG7jUYY0HlpLvmUmm7VBNGdH4HnZ8uzV/preview",
+      "fileName": "4. Running Basic Commands On Victims.mp4",
+      "boundAt": "2026-12-01T22:21:08.672Z"
+    },
+    "mega-xbsW1RxT-m15-v5": {
+      "driveFileId": "1FQh8mXoPfxqgmMsHcjMmMyBQHE0VVBAP",
+      "videoUrl": "https://drive.google.com/file/d/1FQh8mXoPfxqgmMsHcjMmMyBQHE0VVBAP/preview",
+      "fileName": "5. Stealing CredentialsPasswords Using A Fake Login Prompt.mp4",
+      "boundAt": "2026-12-01T22:21:18.125Z"
+    },
+    "mega-xbsW1RxT-m15-v6": {
+      "driveFileId": "1pgrjffa_x7kXJIotWO0WgZeMzz1117c6",
+      "videoUrl": "https://drive.google.com/file/d/1pgrjffa_x7kXJIotWO0WgZeMzz1117c6/preview",
+      "fileName": "6. Bonus - Installing Veil Framework.mp4",
+      "boundAt": "2026-12-01T22:22:20.005Z"
+    },
+    "mega-xbsW1RxT-m15-v7": {
+      "driveFileId": "1X0T7dh66z1HsqkrslFO5bwLuiRZhzalb",
+      "videoUrl": "https://drive.google.com/file/d/1X0T7dh66z1HsqkrslFO5bwLuiRZhzalb/preview",
+      "fileName": "7. Bonus - Veil Overview  Payloads Basics.mp4",
+      "boundAt": "2026-12-01T22:22:39.663Z"
+    },
+    "mega-xbsW1RxT-m15-v8": {
+      "driveFileId": "1qKG7s3ogcdCnAXFPU7y0sz3lxS__Ezrb",
+      "videoUrl": "https://drive.google.com/file/d/1qKG7s3ogcdCnAXFPU7y0sz3lxS__Ezrb/preview",
+      "fileName": "8. Bonus - Generating An Undetectable Backdoor Using Veil 3.mp4",
+      "boundAt": "2026-12-01T22:23:12.820Z"
+    },
+    "mega-xbsW1RxT-m15-v9": {
+      "driveFileId": "1hWMCVrXxbnFUR_Xr_p_BJBhrFCaP0rpL",
+      "videoUrl": "https://drive.google.com/file/d/1hWMCVrXxbnFUR_Xr_p_BJBhrFCaP0rpL/preview",
+      "fileName": "9. Bonus - Listening For Incoming Connections.mp4",
+      "boundAt": "2026-12-01T22:23:29.800Z"
+    },
+    "mega-xbsW1RxT-m15-v10": {
+      "driveFileId": "1ELJA4AccQrA8xdu2hMgx7DaeHKlnskrO",
+      "videoUrl": "https://drive.google.com/file/d/1ELJA4AccQrA8xdu2hMgx7DaeHKlnskrO/preview",
+      "fileName": "10. Bonus - Using A Basic Delivery Method To Test The Backdoor  Hack Windows 10.mp4",
+      "boundAt": "2026-12-01T22:23:59.959Z"
+    },
+    "mega-xbsW1RxT-m15-v11": {
+      "driveFileId": "1gscl7jfP87I6r80yE5fiShCtODkjLGQ7",
+      "videoUrl": "https://drive.google.com/file/d/1gscl7jfP87I6r80yE5fiShCtODkjLGQ7/preview",
+      "fileName": "11. Gaining Full Control Over Windows Target.mp4",
+      "boundAt": "2026-12-01T22:24:12.173Z"
+    },
+    "mega-xbsW1RxT-m15-v12": {
+      "driveFileId": "1t_0HnofbKVNXeZiv3Sc-3dXNrN2b0f6G",
+      "videoUrl": "https://drive.google.com/file/d/1t_0HnofbKVNXeZiv3Sc-3dXNrN2b0f6G/preview",
+      "fileName": "12. [Security] Fixing XSS Vulnerabilities.mp4",
+      "boundAt": "2026-12-01T22:24:37.587Z"
+    },
+    "mega-xbsW1RxT-m16-v1": {
+      "driveFileId": "1_pjyuveuNu7ycPztnSu3VWm5DFl-_UjQ",
+      "videoUrl": "https://drive.google.com/file/d/1_pjyuveuNu7ycPztnSu3VWm5DFl-_UjQ/preview",
+      "fileName": "1. Logging In As Admin Without a Password By Manipulating Cookies.mp4",
+      "boundAt": "2026-12-01T22:25:10.006Z"
+    },
+    "mega-xbsW1RxT-m16-v2": {
+      "driveFileId": "1n9NcLXIX6snfzSMnRQ4KstRXKclDnLRR",
+      "videoUrl": "https://drive.google.com/file/d/1n9NcLXIX6snfzSMnRQ4KstRXKclDnLRR/preview",
+      "fileName": "2. Discovering Cross Site Request Forgery Vulnerabilities (CSRF).mp4",
+      "boundAt": "2026-12-01T22:25:39.603Z"
+    },
+    "mega-xbsW1RxT-m16-v3": {
+      "driveFileId": "1Kf6STxao3Q0CnX88Q5QqNoK8akwKwzRV",
+      "videoUrl": "https://drive.google.com/file/d/1Kf6STxao3Q0CnX88Q5QqNoK8akwKwzRV/preview",
+      "fileName": "3. Exploiting CSRF To Change Admin Password Using a HTML File.mp4",
+      "boundAt": "2026-12-01T22:26:06.789Z"
     }
   }
 }
