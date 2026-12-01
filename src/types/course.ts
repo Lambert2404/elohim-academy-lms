@@ -20,6 +20,7 @@ export type PaymentMethod =
   | 'mixx'
   | 'airtel'
   | 'halopesa'
+  | 'azampesa'
   | 'card'
   | 'bank_transfer'
   | 'whatsapp_manual';
@@ -173,6 +174,10 @@ export interface PaymentRecord {
   currency: 'TZS' | 'USD';
   paymentMethod: PaymentMethod;
   providerTransactionId?: string;
+  externalId?: string;
+  gatewayProvider?: 'azampay' | 'manual';
+  azampayProvider?: 'Mpesa' | 'Tigo' | 'Airtel' | 'Halopesa' | 'Azampesa';
+  gatewayStatus?: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
   status: PaymentStatus;
   createdAt: string;
   verifiedAt?: string;

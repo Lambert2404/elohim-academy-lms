@@ -34,18 +34,51 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   onOpenAuth,
   onPaymentSuccess
 }) => {
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('mpesa');
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('azampesa');
+  const [azampayProvider, setAzampayProvider] = useState<'Mpesa' | 'Tigo' | 'Airtel' | 'Halopesa' | 'Azampesa'>('Azampesa');
   const [studentPhone, setStudentPhone] = useState('');
   const [activeStep, setActiveStep] = useState<'details' | 'submitted'>('details');
   const [currentOrder, setCurrentOrder] = useState<PaymentRecord | null>(null);
   const [transactionIdInput, setTransactionIdInput] = useState('');
   const [copied, setCopied] = useState(false);
   const [isSubmittingCode, setIsSubmittingCode] = useState(false);
+  const [isInitiatingAzamPay, setIsInitiatingAzamPay] = useState(false);
+  const [azampayStatusMessage, setAzampayStatusMessage] = useState<string | null>(null);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
 
   if (!isOpen) return null;
 
+  const isAzamPayReady = paymentService.isAzamPayConfigured();
   const priceTzs = course.priceTzs || (course.price ? course.price * 2600 : 65000);
+
+  const handleInitiateAzamPay = async () => {
+    if (!currentUser) {
+      onOpenAuth();
+      return;
+    }
+    if (!studentPhone.trim()) {
+      setAzampayStatusMessage('Please enter your mobile money phone number (e.g., 2557XXXXXXXX).');
+      return;
+    }
+    setIsInitiatingAzamPay(true);
+    setAzampayStatusMessage(null);
+    const res = await paymentService.initiateAzamPayCheckout({
+      studentId: currentUser.id,
+      studentName: currentUser.fullName,
+      studentEmail: currentUser.email,
+      accountNumber: studentPhone.trim(),
+      courseId: course.id,
+      courseTitle: course.title,
+      amountTzs: priceTzs,
+      provider: azampayProvider
+    });
+    setIsInitiatingAzamPay(false);
+    setCurrentOrder(res.payment);
+    setAzampayStatusMessage(res.message);
+    if (res.ok) {
+      setActiveStep('submitted');
+    }
+  };
 
   // Initialize order and launch WhatsApp
   const handleProceedToWhatsApp = () => {
@@ -103,8 +136,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-slate-950 border border-slate-800 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+    <div
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
+    >
+      <div className="bg-slate-950 border border-slate-800 rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in-95 duration-200 my-auto">
         {/* Header */}
         <div className="relative p-6 border-b border-slate-800 bg-gradient-to-r from-slate-900 via-slate-900 to-cyan-950/40">
           <button
@@ -178,8 +219,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               {/* Mobile Phone Input */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
-                  <span>Namba Yako ya Simu (Kwa ajili ya WhatsApp):</span>
-                  <span className="text-[10px] text-slate-500 font-normal">k.m. 0789418753</span>
+                  <span>Namba Yako ya Simu (Mobile Wallet / WhatsApp):</span>
+                  <span className="text-[10px] text-slate-500 font-normal">k.m. 2557XXXXXXXX</span>
                 </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -187,7 +228,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     type="tel"
                     value={studentPhone}
                     onChange={(e) => setStudentPhone(e.target.value)}
-                    placeholder="0789 418 753"
+                    placeholder="2557XXXXXXXX"
                     className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
                   />
                 </div>
@@ -200,7 +241,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </label>
 
                 <div className="grid grid-cols-1 gap-2">
-                  {(['mpesa', 'mixx', 'airtel', 'halopesa', 'whatsapp_manual'] as PaymentMethod[]).map((method) => {
+                  {(['azampesa', 'mpesa', 'mixx', 'airtel', 'halopesa', 'whatsapp_manual'] as PaymentMethod[]).map((method) => {
                     const info = TANZANIA_PAYMENT_CHANNELS[method];
                     if (!info) return null;
                     const isSelected = selectedMethod === method;
@@ -208,7 +249,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     return (
                       <div
                         key={method}
-                        onClick={() => setSelectedMethod(method)}
+                        onClick={() => {
+                          setSelectedMethod(method);
+                          setAzampayStatusMessage(null);
+                        }}
                         className={`p-3 rounded-2xl border cursor-pointer transition flex items-center justify-between ${
                           isSelected
                             ? 'bg-emerald-500/10 border-emerald-500/50 shadow-sm'
@@ -225,15 +269,85 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           </div>
                         </div>
 
-                        <span className="text-[11px] text-emerald-400 font-medium">WhatsApp Manual</span>
+                        {method === 'azampesa' ? (
+                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                            isAzamPayReady
+                              ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
+                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                          }`}>
+                            {isAzamPayReady ? 'Gateway Active' : 'Awaiting Merchant Config'}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-emerald-400 font-medium">WhatsApp Manual</span>
+                        )}
                       </div>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Clear Instruction Box */}
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs space-y-2 text-slate-300 leading-relaxed">
+              {selectedMethod === 'azampesa' ? (
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-300 block">
+                      AzamPay Wallet Network:
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(['Azampesa', 'Mpesa', 'Tigo', 'Airtel', 'Halopesa'] as const).map((prov) => (
+                        <button
+                          key={prov}
+                          type="button"
+                          onClick={() => setAzampayProvider(prov)}
+                          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition ${
+                            azampayProvider === prov
+                              ? 'bg-indigo-600 text-white border-indigo-500'
+                              : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
+                          }`}
+                        >
+                          {prov}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {!isAzamPayReady && (
+                    <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-1">
+                      <div className="font-bold flex items-center gap-1.5">
+                        <AlertCircle className="w-4 h-4 text-amber-400" />
+                        <span>Awaiting Merchant Configuration</span>
+                      </div>
+                      <p className="text-[11px] text-amber-100/80 leading-relaxed">
+                        Automated AzamPay Mobile Checkout requires server-side merchant API credentials (`azampay-checkout` &amp; `azampay-webhook` Edge Functions). Course access cannot be unlocked until verified payment confirmation is received. Use WhatsApp Manual Verification below in the meantime.
+                      </p>
+                    </div>
+                  )}
+
+                  {azampayStatusMessage && (
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200">
+                      {azampayStatusMessage}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleInitiateAzamPay}
+                    disabled={!currentUser || isInitiatingAzamPay || !isAzamPayReady}
+                    className="w-full py-3.5 px-4 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white transition flex items-center justify-center gap-2"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>
+                      {isInitiatingAzamPay
+                        ? 'Sending AzamPay Checkout Prompt...'
+                        : isAzamPayReady
+                        ? `Pay TZS ${priceTzs.toLocaleString()} via AzamPay (${azampayProvider})`
+                        : 'Awaiting Merchant Configuration'}
+                    </span>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Clear Instruction Box */}
+                  <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs space-y-2 text-slate-300 leading-relaxed">
                 <div className="font-bold text-emerald-400 flex items-center gap-1.5">
                   <MessageSquare className="w-4 h-4" />
                   <span>Jinsi Malipo Yanavyofanyika:</span>
@@ -256,6 +370,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <span>Lipa Sasa Kupitia WhatsApp</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </button>
+                </>
+              )}
             </div>
           )}
 

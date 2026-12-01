@@ -69,18 +69,39 @@ export const TANZANIA_PAYMENT_CHANNELS: Record<string, MobileMoneyChannelInfo> =
     accountName: 'ELOHIM ACADEMY (+255789418753)',
     instructions: 'Lipa kwa kutuma pesa moja kwa moja kwa msimamizi kupitia WhatsApp (+255789418753). Utathibitishiwa na kufunguliwa kozi mara moja.'
   },
+  azampesa: {
+    id: 'azampesa',
+    name: 'AzamPay (Azam Pesa Checkout)',
+    shortName: 'AzamPay',
+    operator: 'AzamPesa / M-Pesa / Mixx / Airtel / HaloPesa',
+    iconBg: 'bg-indigo-600',
+    feePercentage: 0,
+    fixedFeeTzs: 0,
+    accountName: 'Elohim Academy Merchant Gateway',
+    instructions: 'Automated AzamPay Mobile Checkout push prompt. Requires configured merchant server backend; access unlocks only after webhook verification.'
+  },
   whatsapp_manual: {
     id: 'whatsapp_manual',
     name: 'WhatsApp Direct Payment Desk',
     shortName: 'WhatsApp Desk',
-    operator: 'Elohim Academy Official Desk (+255789418753)',
+    operator: 'Elohim Academy Official Desk',
     iconBg: 'bg-emerald-600',
     feePercentage: 0,
     fixedFeeTzs: 0,
-    accountName: 'Elohim Academy Admissions (+255789418753)',
-    instructions: 'Mawasiliano ya moja kwa moja na Msimamizi (+255789418753) ili kutuma malipo na kufungua kozi yako mara moja.'
+    accountName: 'Elohim Academy Admissions',
+    instructions: 'Direct admissions coordination for enrollment payment verification and manual course unlocking.'
   }
 };
+
+export interface AzamPayMerchantConfig {
+  enabled: boolean;
+  environment: 'sandbox' | 'production';
+  merchantAppName: string;
+  checkoutProxyUrl: string;
+  updatedAt?: string;
+}
+
+const STORAGE_AZAMPAY_CONFIG_KEY = 'elohim_azampay_merchant_config_v1';
 
 function getStoredPayments(): PaymentRecord[] {
   try {
@@ -600,5 +621,164 @@ export const paymentService = {
     if (logs.length > 200) logs.length = 200;
     saveAuditLogs(logs);
     return entry;
+  },
+
+  // 11. AzamPay (Azam Pesa) Merchant Configuration & Checkout Initiation (Non-secret client metadata only)
+  getAzamPayConfig(): AzamPayMerchantConfig {
+    const envProxy = import.meta.env.VITE_AZAMPAY_PROXY_URL || '';
+    try {
+      const raw = localStorage.getItem(STORAGE_AZAMPAY_CONFIG_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          enabled: Boolean(parsed.enabled),
+          environment: parsed.environment === 'production' ? 'production' : 'sandbox',
+          merchantAppName: String(parsed.merchantAppName || 'ElohimAcademyLMS'),
+          checkoutProxyUrl: String(parsed.checkoutProxyUrl || envProxy),
+          updatedAt: parsed.updatedAt
+        };
+      }
+    } catch {
+      // Ignore storage error
+    }
+    return {
+      enabled: Boolean(envProxy),
+      environment: 'sandbox',
+      merchantAppName: 'ElohimAcademyLMS',
+      checkoutProxyUrl: envProxy
+    };
+  },
+
+  saveAzamPayConfig(config: AzamPayMerchantConfig): void {
+    try {
+      const sanitized: AzamPayMerchantConfig = {
+        enabled: Boolean(config.enabled),
+        environment: config.environment === 'production' ? 'production' : 'sandbox',
+        merchantAppName: String(config.merchantAppName || 'ElohimAcademyLMS').trim(),
+        checkoutProxyUrl: String(config.checkoutProxyUrl || '').trim(),
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(STORAGE_AZAMPAY_CONFIG_KEY, JSON.stringify(sanitized));
+    } catch {
+      // Ignore storage error
+    }
+  },
+
+  isAzamPayConfigured(): boolean {
+    const cfg = this.getAzamPayConfig();
+    return Boolean(cfg.enabled && cfg.checkoutProxyUrl && cfg.checkoutProxyUrl.trim().length > 0);
+  },
+
+  normalizeAzamPayStatus(rawStatus?: string): 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'CANCELLED' | 'REFUNDED' {
+    const norm = String(rawStatus || '').trim().toUpperCase();
+    if (norm === 'SUCCESS' || norm === 'SUCCESSFUL' || norm === 'COMPLETED') return 'SUCCESSFUL';
+    if (norm === 'CANCELLED' || norm === 'CANCELED') return 'CANCELLED';
+    if (norm === 'REFUNDED') return 'REFUNDED';
+    if (norm === 'PENDING' || norm === 'PROCESSING') return 'PENDING';
+    return 'FAILED';
+  },
+
+  async initiateAzamPayCheckout(params: {
+    studentId: string;
+    studentName: string;
+    studentEmail: string;
+    accountNumber: string;
+    courseId: string;
+    courseTitle: string;
+    amountTzs: number;
+    provider: 'Mpesa' | 'Tigo' | 'Airtel' | 'Halopesa' | 'Azampesa';
+  }): Promise<{
+    ok: boolean;
+    awaitingConfiguration?: boolean;
+    status: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
+    payment: PaymentRecord;
+    message: string;
+  }> {
+    const cfg = this.getAzamPayConfig();
+    const order = this.createPaymentOrder({
+      studentId: params.studentId,
+      studentName: params.studentName,
+      studentEmail: params.studentEmail,
+      studentPhone: params.accountNumber,
+      courseId: params.courseId,
+      courseTitle: params.courseTitle,
+      amountTzs: params.amountTzs,
+      paymentMethod: 'azampesa',
+      notes: `AzamPay (${params.provider}) initiated`
+    });
+
+    const payments = getStoredPayments();
+    const target = payments.find((p) => p.id === order.id);
+    if (target) {
+      target.externalId = order.paymentReference;
+      target.gatewayProvider = 'azampay';
+      target.azampayProvider = params.provider;
+      target.gatewayStatus = 'PENDING';
+      savePayments(payments);
+    }
+
+    if (!cfg.enabled || !cfg.checkoutProxyUrl) {
+      return {
+        ok: false,
+        awaitingConfiguration: true,
+        status: 'PENDING',
+        payment: target || order,
+        message: 'Awaiting Merchant Configuration: Backend AzamPay checkout proxy and merchant credentials are not yet connected. Course access remains locked until verified.'
+      };
+    }
+
+    try {
+      const response = await fetch(cfg.checkoutProxyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentId: params.studentId,
+          courseId: params.courseId,
+          accountNumber: params.accountNumber,
+          amount: params.amountTzs,
+          currency: 'TZS',
+          externalId: order.paymentReference,
+          provider: params.provider
+        })
+      });
+
+      const body = await response.json().catch(() => ({}));
+      const normStatus = body?.status === 'AWAITING_MERCHANT_CONFIGURATION'
+        ? 'PENDING'
+        : this.normalizeAzamPayStatus(body?.status || (response.ok ? 'PENDING' : 'FAILED'));
+
+      if (body?.status === 'AWAITING_MERCHANT_CONFIGURATION') {
+        return {
+          ok: false,
+          awaitingConfiguration: true,
+          status: 'PENDING',
+          payment: target || order,
+          message: body?.error || 'Awaiting Merchant Configuration on server edge function.'
+        };
+      }
+
+      if (target) {
+        target.gatewayStatus = normStatus;
+        if (body?.transactionId) target.providerTransactionId = body.transactionId;
+        if (!response.ok) target.status = 'failed';
+        savePayments(payments);
+      }
+
+      return {
+        ok: response.ok,
+        status: normStatus,
+        payment: target || order,
+        message: body?.message || (response.ok
+          ? 'AzamPay Mobile Checkout prompt sent. Access will unlock automatically upon webhook verification.'
+          : body?.error || 'AzamPay request failed.')
+      };
+    } catch (err: any) {
+      return {
+        ok: false,
+        status: 'FAILED',
+        payment: target || order,
+        message: err?.message || 'Unable to reach AzamPay merchant checkout proxy.'
+      };
+    }
   }
 };

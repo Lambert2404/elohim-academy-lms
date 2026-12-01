@@ -50,7 +50,7 @@ import { authService } from '../../services/authService';
 import { certificateService } from '../../services/certificateService';
 import { courseService } from '../../services/courseService';
 import { googleDriveService } from '../../services/googleDriveService';
-import { paymentService, TANZANIA_PAYMENT_CHANNELS } from '../../services/paymentService';
+import { paymentService, TANZANIA_PAYMENT_CHANNELS, type AzamPayMerchantConfig } from '../../services/paymentService';
 import { whatsappService, OFFICIAL_WHATSAPP_PHONE, OFFICIAL_WHATSAPP_LINK } from '../../services/whatsappService';
 import { emailService, type EmailLogRecord } from '../../services/emailService';
 import { storageService, type StorageMetrics, type StorageBucket } from '../../services/storageService';
@@ -96,6 +96,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Payments & Access State
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [azamConfig, setAzamConfig] = useState<AzamPayMerchantConfig>(() => paymentService.getAzamPayConfig());
   const [accessGrants, setAccessGrants] = useState<AccessGrantRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
   const [paymentSearch, setPaymentSearch] = useState('');
@@ -1041,10 +1042,96 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {Object.values(TANZANIA_PAYMENT_CHANNELS).map(ch => (
                   <div key={ch.id} className="flex justify-between text-[11px]">
                     <span className="text-slate-400">{ch.shortName}:</span>
-                    <span className="text-emerald-400 font-mono">WhatsApp (+255789418753)</span>
+                    {ch.id === 'azampesa' ? (
+                      <span className={`font-mono ${paymentService.isAzamPayConfigured() ? 'text-indigo-400' : 'text-amber-400'}`}>
+                        {paymentService.isAzamPayConfigured() ? `Active (${azamConfig.environment})` : 'Awaiting Config'}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-400 font-mono">Manual / WhatsApp</span>
+                    )}
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+
+          {/* AzamPay Merchant Gateway Configuration (Non-Secret Proxy Settings Only) */}
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <span>AzamPay (Azam Pesa) Merchant Configuration</span>
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Connect your deployed Supabase Edge Function proxy (<code className="text-cyan-300">azampay-checkout</code>). ClientSecret and X-API-KEY stay strictly server-side in environment variables.
+                </p>
+              </div>
+              <span className={`text-[11px] font-bold px-3 py-1 rounded-full border self-start ${
+                paymentService.isAzamPayConfigured()
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                  : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+              }`}>
+                {paymentService.isAzamPayConfigured() ? 'Gateway Ready' : 'Awaiting Merchant Configuration'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div className="space-y-1">
+                <label className="text-slate-400 font-semibold block">Environment</label>
+                <select
+                  value={azamConfig.environment}
+                  onChange={(e) => setAzamConfig({ ...azamConfig, environment: e.target.value as 'sandbox' | 'production' })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                >
+                  <option value="sandbox">Sandbox (sandbox.azampay.co.tz)</option>
+                  <option value="production">Production (checkout.azampay.co.tz)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-slate-400 font-semibold block">Registered Merchant App Name</label>
+                <input
+                  type="text"
+                  value={azamConfig.merchantAppName}
+                  onChange={(e) => setAzamConfig({ ...azamConfig, merchantAppName: e.target.value })}
+                  placeholder="ElohimAcademyLMS"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-slate-400 font-semibold block">Server Checkout Proxy URL</label>
+                <input
+                  type="url"
+                  value={azamConfig.checkoutProxyUrl}
+                  onChange={(e) => setAzamConfig({ ...azamConfig, checkoutProxyUrl: e.target.value })}
+                  placeholder="https://<project>.supabase.co/functions/v1/azampay-checkout"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={azamConfig.enabled}
+                  onChange={(e) => setAzamConfig({ ...azamConfig, enabled: e.target.checked })}
+                  className="rounded border-slate-600 bg-slate-900 text-cyan-500"
+                />
+                <span>Enable AzamPay Checkout in Student Modal (requires valid server proxy URL)</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  paymentService.saveAzamPayConfig(azamConfig);
+                  setSaveStatus('AzamPay merchant proxy configuration saved cleanly.');
+                }}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition"
+              >
+                Save AzamPay Config
+              </button>
             </div>
           </div>
 
