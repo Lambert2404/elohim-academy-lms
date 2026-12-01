@@ -82,6 +82,22 @@ function gdriveJson(cliArgs) {
   }
 }
 
+async function downloadMegaWithRetry(megaNode, fileName, retries = 4) {
+  for (let i = 0; i <= retries; i++) {
+    try {
+      return await megaNode.downloadBuffer();
+    } catch (err) {
+      if (i < retries) {
+        const waitMs = 10000 * (i + 1);
+        console.warn(`  [MEGA fetch retry ${i + 1}] "${fileName}" (${err.message}) — waiting ${waitMs / 1000}s...`);
+        await sleep(waitMs);
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
 async function gdriveEnsureFolderCli(name, parentId = null) {
   await sleep(300);
   const existing = gdriveJson(parentId ? ['readonly', 'ls', parentId, '--max', '200'] : ['readonly', 'ls', '--max', '200']) || [];
@@ -497,7 +513,7 @@ async function main() {
         up = { id: dupId, reused: true };
       } else {
         const tmpFile = path.join(tmpDir, lesson.f.replace(/[\\/:*?"<>|]/g, '_'));
-        const buf = await megaNode.downloadBuffer();
+        const buf = await downloadMegaWithRetry(megaNode, lesson.f);
         fs.writeFileSync(tmpFile, buf);
         try {
           await sleep(350);
@@ -509,7 +525,7 @@ async function main() {
         }
       }
     } else {
-      const buf = await megaNode.downloadBuffer();
+      const buf = await downloadMegaWithRetry(megaNode, lesson.f);
       up = await uploadBufferToDrive(driveToken, modDriveId, lesson.f, mime, buf);
     }
 
