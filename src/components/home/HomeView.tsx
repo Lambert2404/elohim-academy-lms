@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import type { Course, CourseCategory } from '../../types/course';
 import type { UserProfile } from '../../types/auth';
+import type { NavView } from '../navigation/Sidebar';
 import { courseService } from '../../services/courseService';
 import { getBrandConfig } from '../../config/brandConfig';
 import { OFFICIAL_WHATSAPP_PHONE } from '../../services/whatsappService';
 import { BrandLogo } from '../common/BrandLogo';
+import { Hero3DNetworkScene } from './Hero3DNetworkScene';
 import {
   ArrowRight,
   BookOpen,
@@ -20,6 +22,8 @@ import {
   Network,
   PlayCircle,
   Shield,
+  ShieldAlert,
+  Wrench,
   Award,
   X
 } from 'lucide-react';
@@ -30,6 +34,7 @@ interface HomeViewProps {
   onSelectCourse: (courseId: string) => void;
   onOpenAuth: () => void;
   onOpenDashboard: () => void;
+  onNavigateView?: (view: NavView) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -37,10 +42,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onExploreCatalog,
   onSelectCourse,
   onOpenAuth,
-  onOpenDashboard
+  onOpenDashboard,
+  onNavigateView
 }) => {
   const brand = getBrandConfig();
   const [legalDoc, setLegalDoc] = useState<'privacy' | 'terms' | null>(null);
+  const [selectedPath, setSelectedPath] = useState<'network' | 'cyber' | 'code'>('network');
 
   const publishedCourses = useMemo(
     () => courseService.getAllCourses().filter(c => c.status === 'published'),
@@ -123,19 +130,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="space-y-16 pb-12 animate-in fade-in duration-300">
-      {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden rounded-3xl bg-slate-950 border border-slate-800 text-white shadow-2xl">
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950/50 pointer-events-none" />
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-7 sm:p-10 lg:p-12">
-          <div className="lg:col-span-7 space-y-6">
+      {/* 1. NETACAD-INSPIRED HERO SECTION WITH INTERACTIVE 3D TOPOLOGY VIEW */}
+      <section className="relative overflow-hidden rounded-3xl bg-[#030917] border border-sky-900/50 text-white shadow-2xl">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(14,165,233,0.22),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(16,185,129,0.16),_transparent_55%)] pointer-events-none" />
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center p-4 sm:p-10 lg:p-12">
+          <div className="lg:col-span-6 space-y-5 min-w-0">
             <BrandLogo size="lg" tone="dark" showSlogan />
 
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-[11px] font-bold uppercase tracking-wider">
+              <span>Structured Career Pathways • Interactive 3D Labs</span>
+            </div>
+
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white">
-              Practical Technology Education Built for Real Competency
+              Build Job-Ready Skills in Networking, Cybersecurity &amp; Code
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-              Learn Computer Networking, Cybersecurity, Ethical Hacking, and Programming through structured modules, interactive video checkpoints, guided labs, and verified assessments.
+            <p className="text-sm sm:text-base text-slate-300 max-w-xl leading-relaxed">
+              Learn through guided modular coursework, interactive flashcards, real-time network topology &amp; security labs, multi-language sandbox execution, and verifiable certificates.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -151,7 +162,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {currentUser ? (
                 <button
                   onClick={onOpenDashboard}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 font-semibold text-sm transition-all hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 font-semibold text-sm transition-all hover:-translate-y-0.5"
                 >
                   <span>Open Student Portal</span>
                   <ArrowRight className="w-4 h-4 text-sky-400" />
@@ -159,39 +170,230 @@ export const HomeView: React.FC<HomeViewProps> = ({
               ) : (
                 <button
                   onClick={onOpenAuth}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 font-semibold text-sm transition-all hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 font-semibold text-sm transition-all hover:-translate-y-0.5"
                 >
                   <span>Join Elohim Academy</span>
                 </button>
               )}
             </div>
+
+            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{publishedCourses.length > 0 ? `${publishedCourses.length} Published Courses` : 'Structured Curriculum'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />
+                <span>Topology &amp; Cyber Labs</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Live 6-Lang Code Sandbox</span>
+              </span>
+            </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="relative rounded-2xl overflow-hidden border border-slate-800 shadow-2xl aspect-[4/3] bg-slate-900">
-              <img
-                src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1000&q=80"
-                alt="Cybersecurity and networking workstation"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-800 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-white truncate">Structured Labs &amp; Guided Video Tracks</p>
-                  <p className="text-[11px] text-slate-400 truncate">
-                    {publishedCourses.length > 0
-                      ? `${publishedCourses.length} published courses available in catalog`
-                      : 'Courses managed dynamically in catalog'}
-                  </p>
-                </div>
-                <span className="px-2.5 py-1 rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/30 text-[11px] font-bold shrink-0">
-                  Active LMS
-                </span>
-              </div>
-            </div>
+          <div className="lg:col-span-6 min-w-0 w-full">
+            <Hero3DNetworkScene onSelectTargetView={onNavigateView} />
           </div>
         </div>
       </section>
+
+      {/* 1B. NETACAD-STYLE INTERACTIVE CAREER PATHWAY SELECTOR */}
+      <section className="rounded-3xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-widest text-teal-600 dark:text-cyan-400">
+              Guided Role Tracks
+            </span>
+            <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+              Choose Your Learning Path
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'network' as const, label: 'Network Technician', icon: Network },
+              { id: 'cyber' as const, label: 'Cybersecurity Analyst', icon: ShieldAlert },
+              { id: 'code' as const, label: 'Programming & Automation', icon: Code2 }
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = selectedPath === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedPath(tab.id)}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition ${
+                    active
+                      ? 'bg-sky-600 text-white border-sky-500 shadow-sm'
+                      : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-sky-500/40'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {selectedPath === 'network' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { step: 'Stage 01', title: 'OSI, TCP/IP & Physical Media', desc: 'Master Ethernet framing, cables, hubs/switches, and encapsulation rules.', action: () => onSelectCourse('course-net-01'), cta: 'Start Course 1' },
+              { step: 'Stage 02', title: 'IPv4 Addressing & Subnetting', desc: 'Calculate exact CIDR masks, broadcast IDs, and usable ranges interactively.', action: () => onNavigateView && onNavigateView('network-labs'), cta: 'Open Network Lab Center' },
+              { step: 'Stage 03', title: 'Routing, Wireless & Diagnostics', desc: 'Validate multi-hop connectivity in simulator topologies and final exam.', action: () => onSelectCourse('course-net-01'), cta: 'Continue Path' }
+            ].map((stage) => (
+              <div
+                key={stage.step}
+                className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 hover:border-sky-500/50 transition-all hover:-translate-y-1 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-mono font-bold uppercase text-sky-600 dark:text-sky-400">{stage.step}</span>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">{stage.title}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{stage.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={stage.action}
+                  className="text-xs font-bold text-sky-600 dark:text-cyan-400 inline-flex items-center gap-1 hover:underline"
+                >
+                  <span>{stage.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {selectedPath === 'cyber' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { step: 'Stage 01', title: 'Linux, Packets & Reconnaissance', desc: 'Inspect traffic captures, Linux permissions, and passive OSINT footprints.', action: () => onNavigateView && onNavigateView('cyber-labs'), cta: 'Open Cyber Lab Center' },
+              { step: 'Stage 02', title: 'OWASP Web & Vulnerability Triage', desc: 'Audit HTTP targets, authorization flaws, and insecure service banners safely.', action: () => onExploreCatalog('cybersecurity'), cta: 'Browse Security Courses' },
+              { step: 'Stage 03', title: 'Incident Response & Defense', desc: 'Correlate telemetry alerts and apply defensive hardening controls.', action: () => onNavigateView && onNavigateView('tools-hub'), cta: 'Explore Security Tools' }
+            ].map((stage) => (
+              <div
+                key={stage.step}
+                className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 transition-all hover:-translate-y-1 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-mono font-bold uppercase text-emerald-600 dark:text-emerald-400">{stage.step}</span>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">{stage.title}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{stage.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={stage.action}
+                  className="text-xs font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 hover:underline"
+                >
+                  <span>{stage.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {selectedPath === 'code' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { step: 'Stage 01', title: 'Python & JavaScript Automation', desc: 'Write subnet calculators and log parsers with instant isolated sandbox runs.', action: () => onNavigateView && onNavigateView('playground'), cta: 'Launch Code Sandbox' },
+              { step: 'Stage 02', title: 'Systems & Enterprise (C / C++ / Java / PHP)', desc: 'Compile real C/C++, Java, and PHP exercises against structured test cases.', action: () => onNavigateView && onNavigateView('playground'), cta: 'Open 6-Lang Editor' },
+              { step: 'Stage 03', title: 'Official Docs & Dev Tooling', desc: 'Reference Python, MDN, GCC, OpenJDK, and PHP specifications directly.', action: () => onNavigateView && onNavigateView('tools-hub'), cta: 'Open Tools Directory' }
+            ].map((stage) => (
+              <div
+                key={stage.step}
+                className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/50 transition-all hover:-translate-y-1 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-mono font-bold uppercase text-indigo-600 dark:text-indigo-400">{stage.step}</span>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">{stage.title}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{stage.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={stage.action}
+                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1 hover:underline"
+                >
+                  <span>{stage.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 1C. HANDS-ON PRACTICE CENTERS (3D ELEVATION CARDS) */}
+      {onNavigateView && (
+        <section className="space-y-5">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-widest text-teal-600 dark:text-cyan-400">
+              Interactive Workspaces
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
+              Practice Centers &amp; Sandboxes
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [perspective:1200px]">
+            {[
+              {
+                view: 'network-labs' as NavView,
+                title: 'Network Lab Center',
+                desc: '13 guided networking topology labs with live ping, cabling & validation.',
+                icon: Network,
+                accent: 'from-sky-500/15 to-cyan-500/5 border-sky-500/30 text-sky-600 dark:text-sky-400'
+              },
+              {
+                view: 'cyber-labs' as NavView,
+                title: 'Cybersecurity Lab Center',
+                desc: '9 isolated security lab domains with terminal, target portal & Wireshark.',
+                icon: ShieldAlert,
+                accent: 'from-emerald-500/15 to-teal-500/5 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+              },
+              {
+                view: 'playground' as NavView,
+                title: 'Code Playground Sandbox',
+                desc: 'Live Python, Java, C, C++, JavaScript & PHP compiler/worker execution.',
+                icon: Code2,
+                accent: 'from-indigo-500/15 to-purple-500/5 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
+              },
+              {
+                view: 'tools-hub' as NavView,
+                title: 'Tools & Resources',
+                desc: 'Official links to Packet Tracer, Wireshark, Kali, Nmap, OWASP & Docs.',
+                icon: Wrench,
+                accent: 'from-amber-500/15 to-orange-500/5 border-amber-500/30 text-amber-600 dark:text-amber-400'
+              }
+            ].map((hub) => {
+              const Icon = hub.icon;
+              return (
+                <button
+                  key={hub.view}
+                  type="button"
+                  onClick={() => onNavigateView(hub.view)}
+                  className={`group text-left p-5 rounded-2xl bg-gradient-to-br ${hub.accent} bg-white dark:bg-slate-900/90 border transition-all duration-300 hover:[transform:rotateX(3deg)_rotateY(-3deg)_translateY(-6px)] hover:shadow-xl flex flex-col justify-between gap-4`}
+                >
+                  <div className="space-y-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-slate-950/10 dark:bg-slate-950/60 flex items-center justify-center">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">{hub.title}</h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{hub.desc}</p>
+                  </div>
+                  <div className="text-xs font-bold inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                    <span>Launch Workspace</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* 2. FEATURED COURSES (Live Catalog Data Only) */}
       <section className="space-y-6">

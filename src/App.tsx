@@ -490,6 +490,7 @@ export function App() {
                   onSelectCourse={(courseId) => handleSelectCourse(courseId, true)}
                   onOpenAuth={() => setShowAuthModal(true)}
                   onOpenDashboard={() => setCurrentView('dashboard')}
+                  onNavigateView={(view) => setCurrentView(view)}
                 />
               </div>
             </div>
