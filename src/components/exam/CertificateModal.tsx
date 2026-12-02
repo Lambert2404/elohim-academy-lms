@@ -14,6 +14,7 @@ interface CertificateModalProps {
   courseDescription?: string;
   onClose: () => void;
   onOpenVerify?: (certId: string) => void;
+  isPreview?: boolean;
 }
 
 export const CertificateModal: React.FC<CertificateModalProps> = ({
@@ -23,7 +24,8 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   courseTitle = 'Networking Basics – From Zero to Practical Networking',
   courseDescription,
   onClose,
-  onOpenVerify
+  onOpenVerify,
+  isPreview = false
 }) => {
   const certRef = useRef<HTMLDivElement>(null);
   const brand = getBrandConfig();
@@ -31,6 +33,10 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
+    // Do not persist template previews into the real certificate registry
+    if (isPreview || result.certificateId === 'EA-PREVIEW-2026') {
+      return;
+    }
     // Automatically issue and register in central credential registry
     const cert = certificateService.issueCertificate({
       studentId,
@@ -40,7 +46,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
       courseId
     });
     setIssuedCert(cert);
-  }, [studentId, result.studentName, result.percentage, courseTitle, courseId]);
+  }, [isPreview, result.certificateId, studentId, result.studentName, result.percentage, courseTitle, courseId]);
 
   const handlePrint = () => {
     window.print();
@@ -127,11 +133,11 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
         </div>
 
         {/* Certificate Printable Paper (Crisp White/Light Formal Layout) */}
-        <div className="p-5 sm:p-8 bg-slate-100 dark:bg-slate-950/90 flex items-center justify-center overflow-y-auto max-h-[82vh]">
+        <div className="p-4 sm:p-6 bg-slate-100 dark:bg-slate-950/90 flex items-start justify-center overflow-y-auto max-h-[82vh]">
           <div
             id="printable-certificate"
             ref={certRef}
-            className="w-full max-w-3xl bg-white text-slate-900 border-4 border-slate-900 rounded-xl p-8 sm:p-10 text-center relative shadow-2xl overflow-hidden"
+            className="w-full max-w-3xl bg-white text-slate-900 border-4 border-slate-900 rounded-xl p-6 sm:p-8 text-center relative shadow-2xl overflow-hidden my-auto"
           >
             {/* Inner Formal Double Border & Architectural Corner Brackets */}
             <div className="absolute inset-2.5 border border-cyan-700/40 rounded-lg pointer-events-none" />

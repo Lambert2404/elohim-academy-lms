@@ -2611,6 +2611,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {showAdminCertPreview && (
         <CertificateModal
+          isPreview={true}
           result={{
             score: 48,
             percentage: 96,
