@@ -2,10 +2,13 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   PLAYGROUND_LANGUAGES,
   getAllPlaygroundExercises,
-  getSandboxBackendConfig,
   type PlaygroundExercise,
   type PlaygroundLanguage
 } from '../../data/playgroundData';
+import {
+  codeSandboxService,
+  type SandboxExecutionResult
+} from '../../services/codeSandboxService';
 import {
   Code2,
   Play,
@@ -13,19 +16,11 @@ import {
   Copy,
   Check,
   Download,
-  AlertTriangle,
   Terminal,
   CheckCircle2,
-  Server
+  ShieldCheck,
+  XCircle
 } from 'lucide-react';
-
-interface SandboxExecutionResult {
-  status: 'success' | 'error';
-  stdout: string;
-  stderr: string;
-  exitCode: number | null;
-  executionMs?: number;
-}
 
 const KEYWORD_SETS: Record<PlaygroundLanguage, Set<string>> = {
   python: new Set(['def', 'import', 'from', 'if', 'else', 'elif', 'for', 'while', 'return', 'class', 'try', 'except', 'with', 'as', 'in', 'and', 'or', 'not', 'True', 'False', 'None', 'print']),
@@ -83,10 +78,9 @@ function renderHighlightedLine(line: string, language: PlaygroundLanguage): Reac
 
 export const CodePlaygroundView: React.FC = () => {
   const allExercises = useMemo(() => getAllPlaygroundExercises(), []);
-  const sandboxConfig = useMemo(() => getSandboxBackendConfig(), []);
-  const isSandboxConfigured = Boolean(sandboxConfig.endpointUrl && sandboxConfig.endpointUrl.trim().length > 0);
 
   const [language, setLanguage] = useState<PlaygroundLanguage>('python');
+  const engineInfo = useMemo(() => codeSandboxService.getActiveEngineDescription(language), [language]);
   const languageExercises = useMemo(
     () => allExercises.filter((ex) => ex.language === language),
     [allExercises, language]
@@ -197,59 +191,26 @@ export const CodePlaygroundView: React.FC = () => {
   };
 
   const handleExecuteCode = async () => {
-    if (!isSandboxConfigured || isRunning) return;
+    if (isRunning) return;
     setIsRunning(true);
     setExecResult(null);
-    const startedAt = performance.now();
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), sandboxConfig.timeoutMs || 8000);
-      const response = await fetch(sandboxConfig.endpointUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          language,
-          sourceCode: currentCode,
-          stdin: stdinText,
-          testCases: activeExercise.testCases
-        }),
-        signal: controller.signal
-      });
-      clearTimeout(timer);
-
-      const data = await response.json().catch(() => ({}));
-      const elapsed = Math.round(performance.now() - startedAt);
-
-      if (!response.ok) {
-        setExecResult({
-          status: 'error',
-          stdout: String(data.stdout || ''),
-          stderr: String(data.error || data.stderr || `Sandbox backend returned HTTP ${response.status}`),
-          exitCode: typeof data.exitCode === 'number' ? data.exitCode : 1,
-          executionMs: elapsed
-        });
-      } else {
-        setExecResult({
-          status: data.exitCode && data.exitCode !== 0 ? 'error' : 'success',
-          stdout: String(data.stdout ?? ''),
-          stderr: String(data.stderr ?? ''),
-          exitCode: typeof data.exitCode === 'number' ? data.exitCode : 0,
-          executionMs: elapsed
-        });
-      }
-    } catch (err: any) {
-      setExecResult({
-        status: 'error',
-        stdout: '',
-        stderr: err?.name === 'AbortError'
-          ? 'Sandbox execution timed out before returning output.'
-          : (err?.message || 'Unable to reach configured execution sandbox endpoint.'),
-        exitCode: null
-      });
-    } finally {
-      setIsRunning(false);
-    }
+    const result = await codeSandboxService.execute({
+      language,
+      sourceCode: currentCode,
+      stdin: stdinText,
+      testCases: activeExercise.testCases
+    });
+    setExecResult(result);
+    setIsRunning(false);
   };
+
+  const primaryTestCase = activeExercise.testCases[0];
+  const testPassed = useMemo(() => {
+    if (!execResult || !primaryTestCase || execResult.status !== 'success') return null;
+    const normOut = execResult.stdout.replace(/\r\n/g, '\n').trim();
+    const normExp = primaryTestCase.expectedOutput.replace(/\r\n/g, '\n').trim();
+    return normOut === normExp;
+  }, [execResult, primaryTestCase]);
 
   return (
     <div className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950 p-6 sm:p-8 space-y-6 text-slate-900 dark:text-slate-100">
@@ -265,31 +226,17 @@ export const CodePlaygroundView: React.FC = () => {
               Code Editor &amp; Structured Programming Exercises
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Practice Python, Java, C, C++, JavaScript, and PHP with syntax highlighting, starter exercises, and documented test cases. Remote compilation/execution requires an isolated server-side container sandbox.
+              Write, compile, and run Python, Java, C, C++, JavaScript, and PHP in an isolated execution sandbox with syntax highlighting, starter exercises, stdin, and automated test verification.
             </p>
           </div>
 
-          <div
-            className={`px-4 py-3 rounded-2xl border text-xs shrink-0 space-y-1 ${
-              isSandboxConfigured
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-            }`}
-          >
+          <div className="px-4 py-3 rounded-2xl border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 text-xs shrink-0 space-y-1 max-w-sm">
             <div className="font-bold flex items-center gap-1.5">
-              {isSandboxConfigured ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              ) : (
-                <AlertTriangle className="w-4 h-4 text-amber-400" />
-              )}
-              <span>
-                {isSandboxConfigured ? `Connected: ${sandboxConfig.providerName}` : 'Awaiting Execution Sandbox Backend'}
-              </span>
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{engineInfo.label}</span>
             </div>
             <div className="text-[11px] opacity-85">
-              {isSandboxConfigured
-                ? `Target Runtime: ${activeLangMeta.runtimeLabel}`
-                : 'Editor, starter code & test specifications active. Output is never simulated.'}
+              {engineInfo.detail}
             </div>
           </div>
         </div>
@@ -374,20 +321,12 @@ export const CodePlaygroundView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleExecuteCode}
-                disabled={!isSandboxConfigured || isRunning}
-                title={
-                  isSandboxConfigured
-                    ? 'Run code in configured execution sandbox'
-                    : 'Awaiting Execution Sandbox Backend configuration'
-                }
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
-                  isSandboxConfigured
-                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                    : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
-                }`}
+                disabled={isRunning}
+                title={`Execute ${activeLangMeta.label} inside isolated sandbox`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-300 text-white shadow-xs"
               >
                 <Play className="w-3.5 h-3.5" />
-                <span>{isRunning ? 'Executing...' : isSandboxConfigured ? 'Run Code' : 'Run (Requires Sandbox)'}</span>
+                <span>{isRunning ? 'Running Sandbox...' : 'Run Code'}</span>
               </button>
             </div>
           </div>
@@ -429,37 +368,49 @@ export const CodePlaygroundView: React.FC = () => {
             </div>
           </div>
 
-          {/* Honest Execution Output Console */}
-          <div className="border-t border-slate-800 bg-slate-900/80 p-4 space-y-2">
-            <div className="flex items-center justify-between text-xs">
+          {/* Honest Live Sandbox Execution Console */}
+          <div className="border-t border-slate-800 bg-slate-900/80 p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold text-slate-300 flex items-center gap-1.5">
                 <Terminal className="w-3.5 h-3.5 text-cyan-400" />
                 <span>Sandbox Execution Console</span>
               </span>
-              {execResult?.executionMs !== undefined && (
-                <span className="text-[11px] font-mono text-slate-400">
-                  Exit: {execResult.exitCode ?? 'N/A'} • {execResult.executionMs}ms
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {testPassed !== null && (
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                      testPassed
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                    }`}
+                  >
+                    {testPassed ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                    <span>{testPassed ? 'Test Case Passed' : 'Output Differs from Expected'}</span>
+                  </span>
+                )}
+                {execResult && (
+                  <span className="text-[11px] font-mono text-slate-400">
+                    {execResult.engineLabel} • Exit: {execResult.exitCode ?? 'N/A'} • {execResult.executionMs}ms
+                  </span>
+                )}
+              </div>
             </div>
 
-            {!isSandboxConfigured ? (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-start gap-2.5">
-                <Server className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <div className="font-bold">Awaiting Execution Sandbox Backend</div>
-                  <p className="text-[11px] text-amber-100/80 leading-relaxed">
-                    Elohim Academy enforces strict honest execution: compiler and runtime outputs are never fabricated client-side. Configure <code className="px-1 py-0.5 rounded bg-slate-900 text-amber-300">VITE_SANDBOX_API_URL</code> or set a sandbox endpoint in Admin Console (`POST` JSON accepting <code className="px-1 py-0.5 rounded bg-slate-900 text-amber-300">language, sourceCode, stdin, testCases</code>) to run code remotely.
-                  </p>
-                </div>
+            {isRunning ? (
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-cyan-300 font-mono">
+                Running {activeLangMeta.label} inside {engineInfo.label}...
               </div>
             ) : execResult ? (
               <div className="space-y-2 font-mono text-xs">
-                {execResult.stdout && (
+                {execResult.stdout ? (
                   <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 whitespace-pre-wrap">
                     {execResult.stdout}
                   </pre>
-                )}
+                ) : !execResult.stderr ? (
+                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-400">
+                    Program completed cleanly with no stdout output.
+                  </div>
+                ) : null}
                 {execResult.stderr && (
                   <pre className="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-rose-300 whitespace-pre-wrap">
                     {execResult.stderr}
@@ -468,7 +419,7 @@ export const CodePlaygroundView: React.FC = () => {
               </div>
             ) : (
               <div className="text-xs text-slate-400 font-mono">
-                Sandbox endpoint ready ({sandboxConfig.endpointUrl}). Click Run Code to execute.
+                Sandbox ready ({engineInfo.label}). Click &ldquo;Run Code&rdquo; to execute safely.
               </div>
             )}
           </div>

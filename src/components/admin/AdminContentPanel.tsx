@@ -156,17 +156,13 @@ export const AdminContentPanel: React.FC<AdminContentPanelProps> = ({ onStatusMe
               <span>Programming Playground Execution Sandbox Backend</span>
             </h3>
             <p className="text-xs text-slate-400">
-              Configure your isolated Edge Function / Piston / Judge0 runner endpoint. Leaving empty keeps the Code Playground in honest "Awaiting Execution Sandbox Backend" mode.
+              Built-in Isolated Web Worker (JavaScript) and Container/WASM Sandboxes run out of the box. Optionally connect a private Edge Function / Piston / Judge0 endpoint below to override the default runner.
             </p>
           </div>
           <span
-            className={`text-[11px] font-bold px-3 py-1 rounded-full border self-start ${
-              sandboxConfig.endpointUrl.trim()
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-            }`}
+            className="text-[11px] font-bold px-3 py-1 rounded-full border self-start bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
           >
-            {sandboxConfig.endpointUrl.trim() ? 'Sandbox Connected' : 'Awaiting Execution Sandbox Backend'}
+            {sandboxConfig.endpointUrl.trim() ? 'Custom Sandbox Connected' : 'Built-In Sandbox Active'}
           </span>
         </div>
 
