@@ -23,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const REPO_ROOT = process.cwd();
@@ -36,23 +36,49 @@ function quotePs(arg) {
   return `'${String(arg).replace(/'/g, "''")}'`;
 }
 
-function runGdriveCli(cliArgs, retries = 4) {
+function runCommandAsync(cmd, args, timeoutMs = 300000) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      try { child.kill(); } catch {}
+      reject(new Error(`timeout after ${Math.round(timeoutMs / 1000)}s`));
+    }, timeoutMs);
+
+    child.stdout.on('data', d => { stdout += d.toString(); });
+    child.stderr.on('data', d => { stderr += d.toString(); });
+    child.on('error', err => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on('close', code => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (code === 0) resolve(stdout.trim());
+      else reject(new Error(stderr || stdout || `exit code ${code}`));
+    });
+  });
+}
+
+async function runGdriveCli(cliArgs, retries = 6) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const out = process.platform === 'win32'
-        ? execFileSync('powershell.exe', ['-NoProfile', '-Command', `& gdrive ${cliArgs.map(quotePs).join(' ')}`], {
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe']
-          })
-        : execFileSync('gdrive', cliArgs, {
-            encoding: 'utf8',
-            stdio: ['ignore', 'pipe', 'pipe']
-          });
-      return out.trim();
+      if (process.platform === 'win32') {
+        return await runCommandAsync('powershell.exe', ['-NoProfile', '-Command', `& gdrive ${cliArgs.map(quotePs).join(' ')}`], 360000);
+      }
+      return await runCommandAsync('gdrive', cliArgs, 360000);
     } catch (err) {
-      const msg = String(err.stderr || err.stdout || err.message || '');
+      const msg = String(err.message || err || '');
       const isTransient =
         msg.includes('RATE_LIMIT_EXCEEDED') ||
+        msg.includes('rateLimitExceeded') ||
         msg.includes('response code 502') ||
         msg.includes('response code 503') ||
         msg.includes('response code 500') ||
@@ -60,9 +86,9 @@ function runGdriveCli(cliArgs, retries = 4) {
         msg.includes('timeout') ||
         msg.includes('ECONNRESET');
       if (isTransient && attempt < retries) {
-        const waitMs = 15000 * (attempt + 1);
+        const waitMs = 20000 * (attempt + 1);
         console.warn(`  [Transient Drive error / retry ${attempt + 1}] Waiting ${waitMs / 1000}s...`);
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
+        await sleep(waitMs);
         continue;
       }
       throw new Error(`gdrive ${cliArgs.join(' ')} failed: ${msg}`);
@@ -70,8 +96,8 @@ function runGdriveCli(cliArgs, retries = 4) {
   }
 }
 
-function gdriveJson(cliArgs) {
-  const out = runGdriveCli([...cliArgs, '--json']);
+async function gdriveJson(cliArgs) {
+  const out = await runGdriveCli([...cliArgs, '--json']);
   if (!out) return null;
   try {
     return JSON.parse(out);
@@ -103,21 +129,25 @@ async function downloadMegaWithRetry(megaNode, fileName, retries = 5) {
 }
 
 async function gdriveEnsureFolderCli(name, parentId = null) {
-  await sleep(300);
-  const existing = gdriveJson(parentId ? ['readonly', 'ls', parentId, '--max', '200'] : ['readonly', 'ls', '--max', '200']) || [];
-  const hit = existing.find(it => it.name === name && it.mimeType === 'application/vnd.google-apps.folder');
-  if (hit) return hit.id;
-  await sleep(300);
+  await sleep(600);
+  const safeQuery = name.slice(0, 60).replace(/["\\]/g, ' ').trim();
+  const searchArgs = ['readonly', 'search', '--name-contains', safeQuery, '--type', 'folder'];
+  if (parentId) searchArgs.push('--parent-id', parentId);
+  const searched = (await gdriveJson(searchArgs)) || [];
+  const exactHit = searched.find(it => it.name === name && it.mimeType === 'application/vnd.google-apps.folder');
+  if (exactHit) return exactHit.id;
+
+  await sleep(600);
   const args = ['mutate', 'mkdir', name];
   if (parentId) args.push('--parent', parentId);
-  const created = gdriveJson(args);
+  const created = await gdriveJson(args);
   return created.id;
 }
 
 async function crawlGdriveCliGentle(folderId, depth = 0) {
   if (depth > 3) return [];
-  await sleep(350);
-  const items = gdriveJson(['readonly', 'ls', folderId, '--max', '200']) || [];
+  await sleep(450);
+  const items = (await gdriveJson(['readonly', 'ls', folderId, '--max', '200'])) || [];
   const files = [];
   for (const it of items) {
     if (it.mimeType === 'application/vnd.google-apps.folder') {
@@ -462,25 +492,39 @@ async function main() {
   }
   indexMegaNodes(rootFolder);
 
-  const rootDriveId = useGdriveCli
+  const rootDriveId = args['drive-root-folder']
+    ? String(args['drive-root-folder'])
+    : useGdriveCli
     ? await gdriveEnsureFolderCli('ELOHIM_ACADEMY_COURSES')
     : await ensureDriveFolder(driveToken, 'ELOHIM_ACADEMY_COURSES');
-  const courseDriveId = useGdriveCli
+  const courseDriveId = args['course-drive-folder']
+    ? String(args['course-drive-folder'])
+    : useGdriveCli
     ? await gdriveEnsureFolderCli(courseMeta.title.slice(0, 120), rootDriveId)
     : await ensureDriveFolder(driveToken, courseMeta.title.slice(0, 120), rootDriveId);
 
   if (useGdriveCli && shareAnyone) {
-    await sleep(300);
-    runGdriveCli(['mutate', 'share', courseDriveId, '--type', 'anyone', '--role', 'reader', '--notify=false']);
+    await sleep(500);
+    await runGdriveCli(['mutate', 'share', courseDriveId, '--type', 'anyone', '--role', 'reader', '--notify=false']);
   }
 
   const moduleFolderCache = new Map();
+  if (useGdriveCli) {
+    await sleep(400);
+    const existingMods = (await gdriveJson(['readonly', 'ls', courseDriveId, '--max', '200'])) || [];
+    for (const em of existingMods) {
+      if (em.mimeType === 'application/vnd.google-apps.folder') {
+        moduleFolderCache.set(em.name, em.id);
+      }
+    }
+  }
   const moduleExistingFilesCache = new Map();
   const tmpDir = path.join(os.tmpdir(), 'elohim_mega_sync', courseMeta.id);
   fs.mkdirSync(tmpDir, { recursive: true });
 
   let uploadedCount = 0;
-  for (const lesson of videoAndDocLessons) {
+  for (let idx = 0; idx < videoAndDocLessons.length; idx++) {
+    const lesson = videoAndDocLessons[idx];
     // Skip if already bound in drive-course-streams.json
     if (streams[courseMeta.id][lesson.id]?.driveFileId && !args.force) {
       uploadedCount++;
@@ -492,23 +536,31 @@ async function main() {
       continue;
     }
 
-    let modDriveId = moduleFolderCache.get(lesson.modTitle);
+    const modFolderName = lesson.modTitle.slice(0, 120);
+    let modDriveId = moduleFolderCache.get(modFolderName);
     if (!modDriveId) {
       modDriveId = useGdriveCli
-        ? await gdriveEnsureFolderCli(lesson.modTitle.slice(0, 120), courseDriveId)
-        : await ensureDriveFolder(driveToken, lesson.modTitle.slice(0, 120), courseDriveId);
-      moduleFolderCache.set(lesson.modTitle, modDriveId);
+        ? await gdriveEnsureFolderCli(modFolderName, courseDriveId)
+        : await ensureDriveFolder(driveToken, modFolderName, courseDriveId);
+      moduleFolderCache.set(modFolderName, modDriveId);
     }
 
-    console.log(`  Downloading from MEGA -> Uploading to Drive: ${lesson.f} (${(lesson.s / 1e6).toFixed(1)} MB)...`);
+    const t0 = Date.now();
+    console.log(`  [${idx + 1}/${videoAndDocLessons.length}] Downloading from MEGA -> Uploading to Drive: ${lesson.f} (${(lesson.s / 1e6).toFixed(1)} MB)...`);
     const ext = path.extname(lesson.f).toLowerCase();
-    const mime = ext === '.pdf' ? 'application/pdf' : ext === '.webm' ? 'video/webm' : 'video/mp4';
+    const mime =
+      ext === '.pdf' ? 'application/pdf'
+      : ext === '.html' || ext === '.htm' ? 'text/html'
+      : ext === '.txt' || ext === '.srt' || ext === '.vtt' ? 'text/plain'
+      : ext === '.zip' ? 'application/zip'
+      : ext === '.webm' ? 'video/webm'
+      : 'video/mp4';
 
     let up;
     if (useGdriveCli) {
       if (!moduleExistingFilesCache.has(modDriveId)) {
-        await sleep(300);
-        const list = gdriveJson(['readonly', 'ls', modDriveId, '--max', '200']) || [];
+        await sleep(500);
+        const list = (await gdriveJson(['readonly', 'ls', modDriveId, '--max', '200'])) || [];
         moduleExistingFilesCache.set(modDriveId, new Map(list.map(it => [it.name, it.id])));
       }
       const modFiles = moduleExistingFilesCache.get(modDriveId);
@@ -520,8 +572,8 @@ async function main() {
         const buf = await downloadMegaWithRetry(megaNode, lesson.f);
         fs.writeFileSync(tmpFile, buf);
         try {
-          await sleep(350);
-          const res = gdriveJson(['mutate', 'upload', tmpFile, '--parent', modDriveId, '--mime-type', mime]);
+          await sleep(600);
+          const res = await gdriveJson(['mutate', 'upload', tmpFile, '--parent', modDriveId, '--mime-type', mime]);
           up = { id: res.id, reused: false };
           modFiles.set(lesson.f, res.id);
         } finally {
@@ -541,7 +593,7 @@ async function main() {
     };
     uploadedCount++;
     saveStreams(streams); // Persist progressively after every lecture
-    console.log(`    -> Ready: https://drive.google.com/file/d/${up.id}/preview ${up.reused ? '(reused existing)' : '(uploaded)'}`);
+    console.log(`    -> Ready in ${((Date.now() - t0) / 1000).toFixed(1)}s: https://drive.google.com/file/d/${up.id}/preview ${up.reused ? '(reused existing)' : '(uploaded)'}`);
   }
 
   console.log(`\nCompleted "${courseMeta.title}": ${uploadedCount} stream(s) saved to public/data/drive-course-streams.json.`);
